@@ -25,8 +25,8 @@ export default function CustomizerView({
   shoeConfig = DEFAULT_SHOE,
   onClose,
 }: CustomizerViewProps) {
-  // Currently selected part in Row 1 (default: "collar" as in screenshot)
-  const [activePartId, setActivePartId] = useState<string>("collar");
+  // Currently selected part in Row 1 (default: "shoelace")
+  const [activePartId, setActivePartId] = useState<string>("shoelace");
 
   // Track each part's active material and color hex
   const [customizerState, setCustomizerState] = useState<

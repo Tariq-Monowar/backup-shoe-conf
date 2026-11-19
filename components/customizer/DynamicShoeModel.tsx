@@ -13,6 +13,21 @@ interface DynamicShoeModelProps {
   onSelectPart: (partId: string) => void;
 }
 
+// Strict matching helper to ensure tripo_part_1 doesn't false-match tripo_part_10..14
+function isMeshPartMatch(meshName: string, pattern: string): boolean {
+  const normMesh = meshName.toLowerCase().trim();
+  const normPat = pattern.toLowerCase().trim();
+  if (normMesh === normPat) return true;
+  if (normPat.startsWith("tripo_")) {
+    return (
+      normMesh === normPat ||
+      normMesh.startsWith(normPat + ".") ||
+      normMesh.startsWith(normPat + "_")
+    );
+  }
+  return normMesh.includes(normPat);
+}
+
 // Inner component that loads and renders the GLTF model
 function GLTFModelRenderer({
   modelUrl,
@@ -95,7 +110,7 @@ function GLTFModelRenderer({
         const matName = mat?.name || "(default_material)";
 
         const matched = shoeConfig.parts.find((p) =>
-          p.meshNames.some((m) => meshName.toLowerCase().includes(m.toLowerCase()))
+          p.meshNames.some((m) => isMeshPartMatch(meshName, m))
         );
 
         meshList.push({
@@ -124,11 +139,18 @@ function GLTFModelRenderer({
         const meshName = (mesh.name || "").toLowerCase();
 
         const matchedPart = shoeConfig.parts.find((p) =>
-          p.meshNames.some((m) => meshName.includes(m.toLowerCase()))
+          p.meshNames.some((m) => isMeshPartMatch(mesh.name || "", m))
         );
 
-        const isPulsing =
-          clickedMeshName === mesh.name || (matchedPart && pulsingPart === matchedPart.id);
+        const isClickedDirectly = clickedMeshName === mesh.name;
+        const isPartSelected = Boolean(matchedPart && pulsingPart === matchedPart.id);
+        const isPartOfClickedGroup = Boolean(
+          matchedPart &&
+            clickedMeshName &&
+            matchedPart.meshNames.some((m) => isMeshPartMatch(clickedMeshName, m))
+        );
+
+        const isPulsing = isClickedDirectly || isPartSelected || isPartOfClickedGroup;
 
         if (matchedPart) {
           const config = customizerState[matchedPart.id] || {
@@ -141,6 +163,7 @@ function GLTFModelRenderer({
           const { normalMap } = getProceduralTextures(matDef);
 
           if (mesh.material instanceof THREE.MeshStandardMaterial) {
+            mesh.material.map = null; // Clear embedded baked map so custom color & material show purely
             mesh.material.color.set(config.colorHex);
             mesh.material.roughness = matDef.roughness;
             mesh.material.metalness = matDef.metalness;
@@ -196,7 +219,7 @@ function GLTFModelRenderer({
     }, 250);
 
     const matchedPart = shoeConfig.parts.find((p) =>
-      p.meshNames.some((m) => meshName.toLowerCase().includes(m.toLowerCase()))
+      p.meshNames.some((m) => isMeshPartMatch(meshName, m))
     );
     if (matchedPart) {
       onSelectPart(matchedPart.id);
