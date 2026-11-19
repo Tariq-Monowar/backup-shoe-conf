@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="100%" height="100%">
+  <defs>
+    <!-- Soft contact shadow -->
+    <radialGradient id="shadowTop" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1A1A1A" stop-opacity="0.22"/>
+      <stop offset="65%" stop-color="#2B2B2B" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#2B2B2B" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Upper Leather Gradient -->
+    <radialGradient id="topUpperGrad" cx="45%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#303030"/>
+      <stop offset="45%" stop-color="#232323"/>
+      <stop offset="85%" stop-color="#171717"/>
+      <stop offset="100%" stop-color="#101010"/>
+    </radialGradient>
+
+    <!-- Insole Leather Gradient -->
+    <linearGradient id="insoleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#262626"/>
+      <stop offset="100%" stop-color="#181818"/>
+    </linearGradient>
+
+    <!-- Gold Stamped Foil -->
+    <linearGradient id="goldFoil" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C2A661"/>
+      <stop offset="50%" stop-color="#E5CA87"/>
+      <stop offset="100%" stop-color="#BA9C56"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ground Shadow -->
+  <ellipse cx="400" cy="225" rx="145" ry="195" fill="url(#shadowTop)"/>
+
+  <!-- Boot Top-Down View -->
+  <g id="boot-top" transform="rotate(-5 400 225)">
+    <!-- Outsole Edge (Welt extension visible around perimeter) -->
+    <path d="M 400 45 
+             C 455 45, 475 110, 472 190
+             C 470 230, 475 290, 465 350
+             C 458 390, 435 410, 400 410
+             C 365 410, 342 390, 335 350
+             C 325 290, 330 230, 328 190
+             C 325 110, 345 45, 400 45 Z" 
+          fill="#161616" stroke="#2B2B2B" stroke-width="2"/>
+
+    <!-- Welt Stitch Line -->
+    <path d="M 400 52 
+             C 448 52, 467 113, 464 190
+             C 462 230, 467 288, 457 346
+             C 451 383, 431 402, 400 402
+             C 369 402, 349 383, 343 346
+             C 333 288, 338 230, 336 190
+             C 333 113, 352 52, 400 52 Z" 
+          fill="none" stroke="#484848" stroke-width="1.2" stroke-dasharray="3,3"/>
+
+    <!-- Upper Body / Vamp -->
+    <path d="M 400 56 
+             C 442 56, 458 115, 456 190
+             C 454 230, 459 285, 450 342
+             C 444 378, 426 395, 400 395
+             C 374 395, 356 378, 350 342
+             C 341 285, 346 230, 344 190
+             C 342 115, 358 56, 400 56 Z" 
+          fill="url(#topUpperGrad)"/>
+
+    <!-- Toe Vamp Soft Highlight -->
+    <path d="M 400 65 
+             C 426 65, 440 100, 438 145
+             C 420 148, 380 148, 362 145
+             C 360 100, 374 65, 400 65 Z" 
+          fill="#3E3E3E" opacity="0.25"/>
+
+    <!-- Collar Opening & Inside Ankle Shaft Hole -->
+    <!-- Inside Foot Cavity Shadow -->
+    <ellipse cx="400" cy="270" rx="46" ry="72" fill="#0D0D0D"/>
+
+    <!-- Cushioned Insole -->
+    <path d="M 400 215 
+             C 432 215, 438 245, 436 280
+             C 434 315, 422 338, 400 338
+             C 378 338, 366 315, 364 280
+             C 362 245, 368 215, 400 215 Z" 
+          fill="url(#insoleGrad)" stroke="#1F1F1F" stroke-width="1"/>
+
+    <!-- Inside Insole Cushion Stitching -->
+    <ellipse cx="400" cy="295" rx="26" ry="34" fill="none" stroke="#2E2E2E" stroke-width="1" stroke-dasharray="2,2"/>
+
+    <!-- Insole Stamped Logo: FEET FIRST -->
+    <text x="400" y="292" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="6.5" font-weight="700" letter-spacing="1.5" fill="url(#goldFoil)" text-anchor="middle">FEET FIRST</text>
+    <text x="400" y="303" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="4.5" font-weight="400" letter-spacing="1.2" fill="#8E8E8E" text-anchor="middle">MILANO</text>
+
+    <!-- Collar Rim Thickness -->
+    <path d="M 354 270 C 354 220, 372 202, 400 202 C 428 202, 446 220, 446 270 C 446 322, 428 348, 400 348 C 372 348, 354 322, 354 270 Z" 
+          fill="none" stroke="#252525" stroke-width="4"/>
+
+    <!-- Pull tabs (Front & Back visible from top) -->
+    <rect x="396" y="348" width="8" height="14" fill="#1C1C1C" stroke="#2E2E2E" stroke-width="1"/>
+    <rect x="396" y="192" width="8" height="12" fill="#1C1C1C" stroke="#2E2E2E" stroke-width="1"/>
+  </g>
+</svg>
+

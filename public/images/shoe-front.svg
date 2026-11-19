@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="100%" height="100%">
+  <defs>
+    <!-- Background subtle gradient matching stage -->
+    <linearGradient id="bgFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EFEFEF"/>
+      <stop offset="100%" stop-color="#E8E8E8"/>
+    </linearGradient>
+
+    <!-- Soft contact shadow -->
+    <radialGradient id="shadowFront" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1A1A1A" stop-opacity="0.25"/>
+      <stop offset="60%" stop-color="#2B2B2B" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#2B2B2B" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Leather gradients -->
+    <linearGradient id="leatherUpper" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#2D2D2D"/>
+      <stop offset="35%" stop-color="#222222"/>
+      <stop offset="70%" stop-color="#181818"/>
+      <stop offset="100%" stop-color="#121212"/>
+    </linearGradient>
+
+    <linearGradient id="leatherSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#404040" stop-opacity="0.4"/>
+      <stop offset="50%" stop-color="#2A2A2A" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#151515" stop-opacity="0.6"/>
+    </linearGradient>
+
+    <linearGradient id="soleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#242424"/>
+      <stop offset="40%" stop-color="#1A1A1A"/>
+      <stop offset="100%" stop-color="#101010"/>
+    </linearGradient>
+
+    <linearGradient id="goreElastic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#171717"/>
+      <stop offset="50%" stop-color="#111111"/>
+      <stop offset="100%" stop-color="#1E1E1E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ground Shadow -->
+  <ellipse cx="400" cy="375" rx="220" ry="24" fill="url(#shadowFront)"/>
+  <ellipse cx="370" cy="377" rx="140" ry="12" fill="#000000" fill-opacity="0.18"/>
+
+  <!-- Ankle Boot Silhouette - Front 3/4 Angle -->
+  <g id="boot-front">
+    <!-- Boot Sole / Outsole Platform -->
+    <path d="M 235 348 
+             C 230 354, 235 365, 245 368
+             C 270 374, 340 376, 420 373
+             C 480 371, 545 360, 568 351
+             C 575 348, 578 342, 574 338
+             C 570 334, 555 332, 530 332
+             C 490 332, 455 334, 420 336
+             C 380 338, 340 338, 300 336
+             C 260 334, 240 342, 235 348 Z" 
+          fill="url(#soleGrad)" />
+
+    <!-- Sole welt stitching line -->
+    <path d="M 245 350 C 330 358, 450 357, 560 339" 
+          stroke="#444444" stroke-width="1.5" stroke-dasharray="3,3" fill="none"/>
+
+    <!-- Main Upper Leather Vamp & Shaft -->
+    <path d="M 330 110 
+             C 328 102, 335 98, 345 98
+             C 365 98, 415 105, 435 110
+             C 445 112, 448 120, 446 132
+             C 442 160, 440 190, 448 220
+             C 455 242, 475 260, 505 278
+             C 545 302, 565 320, 568 335
+             C 569 342, 560 348, 540 350
+             C 490 355, 430 356, 380 355
+             C 310 353, 255 348, 245 340
+             C 240 330, 248 300, 260 270
+             C 275 235, 292 195, 305 160
+             C 315 135, 325 115, 330 110 Z" 
+          fill="url(#leatherUpper)"/>
+
+    <!-- Inner Shaft Opening / Collar Rim -->
+    <path d="M 342 99 
+             C 370 102, 410 108, 436 112
+             C 430 120, 400 125, 365 122
+             C 345 120, 332 110, 342 99 Z" 
+          fill="#111111"/>
+
+    <!-- Elastic Side Gore Insert -->
+    <path d="M 358 135 
+             C 375 140, 395 142, 410 142
+             C 415 165, 418 200, 412 230
+             C 405 260, 395 280, 380 295
+             C 365 292, 355 270, 350 240
+             C 345 200, 348 160, 358 135 Z" 
+          fill="url(#goreElastic)" stroke="#1F1F1F" stroke-width="1.5"/>
+
+    <!-- Fine Rib Texture on Elastic Gore -->
+    <path d="M 368 142 L 362 275 M 378 143 L 374 286 M 388 143 L 388 285 M 398 143 L 402 265" 
+          stroke="#262626" stroke-width="1.2" stroke-linecap="round"/>
+
+    <!-- Toe Cap / Vamp Curve Highlight -->
+    <path d="M 370 270 
+             C 410 282, 470 302, 530 318
+             C 555 325, 560 335, 550 340
+             C 520 348, 450 350, 390 348
+             C 370 340, 355 315, 370 270 Z" 
+          fill="url(#leatherSheen)"/>
+
+    <!-- Sculptural Leather Crease Lines (Subtle Luxury Texture) -->
+    <path d="M 430 245 C 445 258, 470 272, 495 285" stroke="#383838" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.6"/>
+    <path d="M 440 260 C 455 272, 475 282, 490 292" stroke="#141414" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.8"/>
+    <path d="M 340 315 C 370 325, 415 328, 460 325" stroke="#333333" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.4"/>
+
+    <!-- Back Pull Tab -->
+    <path d="M 334 110 C 330 92, 335 80, 342 78 C 347 78, 350 85, 348 98" 
+          fill="#1C1C1C" stroke="#2D2D2D" stroke-width="1.5"/>
+  </g>
+</svg>
+
