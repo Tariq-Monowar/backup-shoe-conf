@@ -3,7 +3,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGLTF, Html } from "@react-three/drei";
-import { ShoeCatalogItem, MATERIAL_REGISTRY } from "@/data/customizerConfig";
+import {
+  ShoeCatalogItem,
+  LEATHER_TYPES,
+  MATERIAL_REGISTRY,
+} from "@/data/customizerConfig";
+import {
+  getGrayscaleLeatherTexture,
+  getOriginalLeatherTexture,
+  preloadLeatherTypes,
+} from "./leatherTextureLoader";
 import { getProceduralTextures } from "./proceduralTextures";
 
 interface DynamicShoeModelProps {
@@ -74,13 +83,28 @@ function GLTFModelRenderer({
 
     cloned.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
+        const mesh = child as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        // Deep clone original material and store in userData so model color/textures can be restored anytime
+        const originalMat = Array.isArray(mesh.material)
+          ? mesh.material[0]
+          : mesh.material;
+        if (originalMat) {
+          const savedMat = originalMat.clone();
+          savedMat.userData = { isOriginal: true };
+          mesh.userData.originalMaterial = savedMat;
+        }
       }
     });
 
     return cloned;
   }, [scene]);
+
+  // Preload and process leather types on mount for zero-latency texture switching
+  useEffect(() => {
+    preloadLeatherTypes();
+  }, []);
 
   // Mesh Inspection: Log meshes and materials once on mount
   const hasLogged = useRef(false);
@@ -157,34 +181,112 @@ function GLTFModelRenderer({
             materialId: matchedPart.defaultMaterialId,
             colorHex: matchedPart.defaultColorHex,
           };
-          const matDef =
-            MATERIAL_REGISTRY[config.materialId] ||
-            MATERIAL_REGISTRY.smooth_leather;
-          const { normalMap } = getProceduralTextures(matDef);
 
-          if (mesh.material instanceof THREE.MeshStandardMaterial) {
-            mesh.material.map = null; // Clear embedded baked map so custom color & material show purely
-            mesh.material.color.set(config.colorHex);
-            mesh.material.roughness = matDef.roughness;
-            mesh.material.metalness = matDef.metalness;
-            mesh.material.normalMap = normalMap || null;
-            mesh.material.normalScale.set(matDef.normalScale, matDef.normalScale);
-            mesh.material.emissive.set(isPulsing ? "#00E5FF" : "#000000");
-            mesh.material.emissiveIntensity = isPulsing ? 0.45 : 0.0;
-            mesh.material.needsUpdate = true;
+          const isModelColor =
+            !config || config.colorHex === "model" || config.colorHex === "default";
+
+          const currentMat = Array.isArray(mesh.material)
+            ? mesh.material[0]
+            : mesh.material;
+
+          if (isModelColor) {
+            // Restore original model material (authentic model color & baked texture from GLB)
+            if (mesh.userData.originalMaterial) {
+              const orig = mesh.userData.originalMaterial as THREE.Material;
+              if (currentMat?.userData?.isCustom) {
+                mesh.material = orig.clone();
+              }
+            }
+            const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+            if (mat && "emissive" in mat && (mat as any).emissive) {
+              (mat as any).emissive.set(isPulsing ? "#00E5FF" : "#000000");
+              (mat as any).emissiveIntensity = isPulsing ? 0.45 : 0.0;
+            }
           } else {
-            mesh.material = new THREE.MeshStandardMaterial({
-              color: new THREE.Color(config.colorHex),
-              roughness: matDef.roughness,
-              metalness: matDef.metalness,
-              normalMap: normalMap || undefined,
-              normalScale: new THREE.Vector2(
-                matDef.normalScale,
-                matDef.normalScale
-              ),
-              emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
-              emissiveIntensity: isPulsing ? 0.45 : 0.0,
-            });
+            // Apply Leather / Pattern Material + Selected Color
+            const isDirectTexture =
+              config.colorHex === "original" ||
+              config.colorHex === "texture" ||
+              !config.colorHex;
+
+            // Dynamically match active leather from LEATHER_TYPES (e.g. rosso, marrone, etc.)
+            const matchingLeather =
+              LEATHER_TYPES.find((l) => l.id === config.materialId) ||
+              LEATHER_TYPES[0];
+
+            if (matchingLeather) {
+              // When leather is selected directly without custom color, use original authentic texture!
+              // When a color is selected, use desaturated luminance map so target color applies cleanly!
+              const texture = isDirectTexture
+                ? getOriginalLeatherTexture(matchingLeather)
+                : getGrayscaleLeatherTexture(matchingLeather);
+
+              const targetColor = isDirectTexture ? "#FFFFFF" : config.colorHex;
+
+              if (
+                mesh.material instanceof THREE.MeshStandardMaterial &&
+                currentMat?.userData?.isCustom
+              ) {
+                mesh.material.map = texture;
+                mesh.material.bumpMap = texture;
+                mesh.material.bumpScale = matchingLeather.bumpScale;
+                mesh.material.color.set(targetColor);
+                mesh.material.roughness = matchingLeather.roughness;
+                mesh.material.metalness = matchingLeather.metalness ?? 0.0;
+                mesh.material.normalMap = null;
+                mesh.material.emissive.set(isPulsing ? "#00E5FF" : "#000000");
+                mesh.material.emissiveIntensity = isPulsing ? 0.45 : 0.0;
+                mesh.material.needsUpdate = true;
+              } else {
+                const customMat = new THREE.MeshStandardMaterial({
+                  map: texture || undefined,
+                  bumpMap: texture || undefined,
+                  bumpScale: matchingLeather.bumpScale,
+                  color: new THREE.Color(targetColor),
+                  roughness: matchingLeather.roughness,
+                  metalness: matchingLeather.metalness ?? 0.0,
+                  emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
+                  emissiveIntensity: isPulsing ? 0.45 : 0.0,
+                });
+                customMat.userData = { isCustom: true };
+                mesh.material = customMat;
+              }
+            } else {
+              // Fallback / expandable materials
+              const matDef =
+                MATERIAL_REGISTRY[config.materialId] ||
+                MATERIAL_REGISTRY.rosso;
+              const { map, bumpMap, bumpScale } = getProceduralTextures(matDef);
+
+              if (
+                mesh.material instanceof THREE.MeshStandardMaterial &&
+                currentMat?.userData?.isCustom
+              ) {
+                mesh.material.map = map;
+                mesh.material.bumpMap = bumpMap;
+                mesh.material.bumpScale = bumpScale;
+                mesh.material.color.set(config.colorHex);
+                mesh.material.roughness = matDef.roughness;
+                mesh.material.metalness = matDef.metalness;
+                mesh.material.normalMap = null;
+                mesh.material.emissive.set(isPulsing ? "#00E5FF" : "#000000");
+                mesh.material.emissiveIntensity = isPulsing ? 0.45 : 0.0;
+                mesh.material.needsUpdate = true;
+              } else {
+                const customMat = new THREE.MeshStandardMaterial({
+                  map: map || undefined,
+                  bumpMap: bumpMap || undefined,
+                  bumpScale,
+                  color: new THREE.Color(config.colorHex),
+                  roughness: matDef.roughness,
+                  metalness: matDef.metalness,
+                  emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
+                  emissiveIntensity: isPulsing ? 0.45 : 0.0,
+                });
+                customMat.userData = { isCustom: true };
+                mesh.material = customMat;
+              }
+            }
           }
         } else {
           // Unmapped mesh: preserve original embedded material, handle pulse

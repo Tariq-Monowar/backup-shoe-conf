@@ -1,3 +1,80 @@
+export interface LeatherTypeConfig {
+  id: string;
+  name: string;
+  category?: string;
+  textureUrl: string;
+  swatchHex?: string;
+  roughness: number;
+  bumpScale: number;
+  metalness?: number;
+  repeat?: [number, number];
+}
+
+export interface ColorSwatchConfig {
+  id: string;
+  name: string;
+  hex: string;
+}
+
+// Scalable Material Configuration (Currently Rosso only as requested)
+export const LEATHER_TYPES: LeatherTypeConfig[] = [
+  {
+    id: "rosso",
+    name: "Rosso",
+    category: "Softvelour-Leder",
+    textureUrl: "/textures/rosso.png",
+    swatchHex: "#D41D0B",
+    roughness: 0.9,
+    bumpScale: 0.015,
+    metalness: 0.0,
+    repeat: [4, 4],
+  },
+  {
+    id: "marrone",
+    name: "Marrone",
+    category: "Softvelour-Leder",
+    textureUrl: "/textures/marrone.png",
+    swatchHex: "#12d40bff",
+    roughness: 0.9,
+    bumpScale: 0.015,
+    metalness: 0.0,
+    repeat: [4, 4],
+  },
+  {
+    id: "grigio",
+    name: "Grigio",
+    category: "Softvelour-Leder",
+    textureUrl: "/textures/grigio.png",
+    swatchHex: "#12d40bff",
+    roughness: 0.9,
+    bumpScale: 0.015,
+    metalness: 0.0,
+    repeat: [4, 4],
+  },
+];
+
+// Scalable Dynamic Color Swatches Configuration
+export const COLOR_SWATCHES: ColorSwatchConfig[] = [
+  { id: "rosso", name: "Rosso", hex: "#D41D0B" },
+  { id: "blu-notte", name: "Blu Notte", hex: "#1A1D2E" },
+  { id: "bianco", name: "Bianco", hex: "#DDE2DF" },
+  { id: "testa-di-moro", name: "Testa di Moro", hex: "#3A3022" },
+  { id: "black", name: "Solid Black", hex: "#111111" },
+  { id: "cognac", name: "Cognac Brown", hex: "#8B4513" },
+];
+
+// Backwards-compatible aliases
+export const LEATHER_SWATCHES = LEATHER_TYPES;
+export const COLOR_REGISTRY = COLOR_SWATCHES;
+
+export interface LeatherSwatch extends LeatherTypeConfig { }
+
+export interface CustomizerPartState {
+  materialId: string;
+  colorHex: string;
+  leatherSwatchId?: string | null;
+}
+
 export interface MaterialOption {
   id: string;
   name: string;
@@ -34,56 +111,27 @@ export interface ShoeCatalogItem {
 }
 
 export const MATERIAL_REGISTRY: Record<string, MaterialOption> = {
-  smooth_leather: {
-    id: "smooth_leather",
-    name: "Smooth Leather",
-    type: "smooth",
-    previewCss: "linear-gradient(135deg, #2A2A2A 0%, #151515 100%)",
-    roughness: 0.42,
-    metalness: 0.08,
-    normalScale: 0.4,
-    repeat: [8, 8],
-  },
-  crocodile_leather: {
-    id: "crocodile_leather",
-    name: "Crocodile Leather",
-    type: "croc",
-    previewCss: "radial-gradient(circle at 30% 30%, #3A3A3A 15%, #181818 70%)",
-    roughness: 0.28,
-    metalness: 0.12,
-    normalScale: 1.4,
-    repeat: [6, 6],
-  },
-  perforated_suede: {
-    id: "perforated_suede",
-    name: "Perforated Suede",
-    type: "perforated",
-    previewCss: "radial-gradient(#181818 20%, #B89F82 20%)",
-    roughness: 0.78,
-    metalness: 0.02,
+  rosso: {
+    id: "rosso",
+    name: "Rosso",
+    type: "suede",
+    previewCss: "url(/textures/rosso.png)",
+    roughness: 0.9,
+    metalness: 0.0,
     normalScale: 1.0,
-    repeat: [16, 16],
+    repeat: [4, 4],
   },
-  carbon_mesh: {
-    id: "carbon_mesh",
-    name: "Carbon Mesh",
-    type: "mesh",
-    previewCss: "linear-gradient(45deg, #333 25%, transparent 25%), linear-gradient(-45deg, #333 25%, transparent 25%)",
-    roughness: 0.55,
-    metalness: 0.2,
-    normalScale: 0.9,
-    repeat: [12, 12],
+  marrone: {
+    id: "marrone",
+    name: "Marrone",
+    type: "suede",
+    previewCss: "url(/textures/marrone2.png)",
+    roughness: 0.9,
+    metalness: 0.0,
+    normalScale: 1.0,
+    repeat: [4, 4],
   },
 };
-
-export const COLOR_REGISTRY: ColorOption[] = [
-  { id: "black", name: "Solid Black", hex: "#111111" },
-  { id: "cognac", name: "Cognac Brown", hex: "#8B4513" },
-  { id: "espresso", name: "Dark Espresso", hex: "#2C1B18" },
-  { id: "navy", name: "Midnight Navy", hex: "#1B2432" },
-  { id: "nude", name: "Nude Cream", hex: "#F5D6C6" },
-  { id: "charcoal", name: "Deep Charcoal", hex: "#222222" },
-];
 
 // PALERMO Shoe Model Entry (Active Default)
 export const PALERMO_SHOE: ShoeCatalogItem = {
@@ -93,58 +141,67 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: [
     {
+      id: "front",
+      name: "FRONT",
+      meshNames: ["tripo_part_2", "tripo_part_4", "tripo_part_6"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
+    },
+    {
       id: "tongue",
       name: "TONGUE",
       meshNames: ["tongue", "mesh_tongue", "Tongue"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#8B4513",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
       id: "collar",
       name: "COLLAR",
       meshNames: ["collar", "mesh_collar", "Collar"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#8B4513",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
       id: "foxing",
       name: "FOXING",
       meshNames: ["foxing", "mesh_foxing", "Foxing", "heel"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
       id: "quarter",
       name: "QUARTER",
       meshNames: ["quarter", "mesh_quarter", "Quarter"],
-      defaultMaterialId: "crocodile_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
       id: "quarter_overlay",
       name: "QUARTER OVERLAY",
       meshNames: ["quarter_overlay", "mesh_overlay", "stripe", "center_stripe"],
-      defaultMaterialId: "perforated_suede",
-      defaultColorHex: "#F5D6C6",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
       id: "eyestay",
       name: "EYESTAY",
       meshNames: ["eyestay", "mesh_eyestay", "Eyestay"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
       id: "shoelace",
@@ -163,19 +220,19 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
         "Shoelace",
         "laces",
       ],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
       id: "sole",
       name: "SOLE",
       meshNames: ["sole", "mesh_sole", "Sole", "outsole"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
+      defaultMaterialId: "rosso",
+      defaultColorHex: "model",
+      allowedMaterials: ["rosso", "marrone"],
+      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
   ],
 };

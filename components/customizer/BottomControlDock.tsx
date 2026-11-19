@@ -1,13 +1,11 @@
 "use client";
 
 import React from "react";
-import { Layers, Palette } from "lucide-react";
+import { Copy, Palette } from "lucide-react";
 import {
   ShoePartConfig,
-  MaterialOption,
-  ColorOption,
-  MATERIAL_REGISTRY,
-  COLOR_REGISTRY,
+  LEATHER_TYPES,
+  COLOR_SWATCHES,
 } from "@/data/customizerConfig";
 
 interface BottomControlDockProps {
@@ -46,9 +44,16 @@ function ShoePartSilhouette({
         />
       )}
 
-      {partId === "tongue" && (
+      {partId === "front" && (
         <path
           d="M 38 22 C 44 24, 50 25, 52 27 C 50 30, 42 32, 35 32 L 34 23 Z"
+          fill={highlightColor}
+        />
+      )}
+
+      {partId === "tongue" && (
+        <path
+          d="M 27 10 L 32 10 L 36 20 L 30 20 Z"
           fill={highlightColor}
         />
       )}
@@ -110,15 +115,8 @@ export default function BottomControlDock({
     colorHex: currentPart.defaultColorHex,
   };
 
-  // Filter allowed materials for current active part
-  const allowedMaterials: MaterialOption[] = currentPart.allowedMaterials
-    .map((mId) => MATERIAL_REGISTRY[mId])
-    .filter(Boolean);
-
-  // Filter allowed colors for current active part
-  const allowedColors: ColorOption[] = currentPart.allowedColors
-    .map((hex) => COLOR_REGISTRY.find((c) => c.hex.toLowerCase() === hex.toLowerCase()))
-    .filter((c): c is ColorOption => Boolean(c));
+  const materialList = LEATHER_TYPES;
+  const colorList = COLOR_SWATCHES;
 
   return (
     <footer className="w-full h-[24%] min-h-[175px] max-h-[220px] flex flex-col border-t border-[#DCDCDC] z-20 select-none shadow-[0_-2px_12px_rgba(0,0,0,0.04)]">
@@ -159,60 +157,47 @@ export default function BottomControlDock({
       </div>
 
       {/* =========================================================================
-          ROW 2 — Split Material & Color Bar (#F7F7F7 background, grid-cols-2 with 1px solid #DCDCDC center divider)
+          ROW 2 — Split Material & Color Bar (1:1 visual match with reference screenshot)
          ========================================================================= */}
-      <div className="w-full h-[50%] min-h-[82px] bg-[#F7F7F7] grid grid-cols-2 relative">
+      <div className="w-full h-[50%] min-h-[82px] bg-[#EEEEEE] grid grid-cols-2 relative">
         {/* Vertical Center Divider */}
-        <div className="absolute top-2 bottom-2 left-1/2 w-[1px] bg-[#DCDCDC] -translate-x-1/2" />
+        <div className="absolute top-1/2 left-1/2 w-[1px] h-[40px] bg-[#D4D4D4] -translate-x-1/2 -translate-y-1/2" />
 
-        {/* LEFT HALF: Material / Texture Swatches */}
+        {/* LEFT HALF: Copy Icon + Rounded Square Material Swatches */}
         <div className="w-full h-full flex items-center justify-center pl-6 pr-4 sm:px-8">
           <div className="flex items-center gap-4 sm:gap-6">
-            {/* Far left: Thin outline layers/material icon (20px, #7A7A7A) */}
-            <div className="text-[#7A7A7A] shrink-0">
-              <Layers size={20} strokeWidth={1.5} />
+            {/* Far left: Copy / layers icon (matching screenshot) */}
+            <div className="text-[#737373] shrink-0">
+              <Copy size={20} strokeWidth={1.5} />
             </div>
 
-            {/* Material Swatch list (40px x 40px, rounded-[6px]) */}
+            {/* Dynamic Leather Material Swatches */}
             <div className="flex items-center gap-3">
-              {allowedMaterials.map((mat) => {
-                const isSelected = currentPartState.materialId === mat.id;
+              {materialList.map((mat) => {
+                const isSelected =
+                  currentPartState.materialId === mat.id &&
+                  currentPartState.colorHex !== "model";
+
                 return (
                   <button
                     key={mat.id}
                     onClick={() => onSelectMaterial(currentPart.id, mat.id)}
-                    title={mat.name}
-                    className={`w-[40px] h-[40px] rounded-[6px] overflow-hidden cursor-pointer transition-all shrink-0 ${
+                    title={`${mat.name} (${mat.category || "Leather"})`}
+                    className={`w-[40px] h-[40px] rounded-[8px] overflow-hidden cursor-pointer transition-all shrink-0 ${
                       isSelected
-                        ? "ring-2 ring-[#2B2B2B] ring-offset-2 ring-offset-white scale-105"
-                        : "border border-[#C8C8C8] hover:border-[#8E8E8E]"
+                        ? "ring-2 ring-[#222222] ring-offset-2 ring-offset-[#EEEEEE] scale-105 shadow-sm"
+                        : "border border-[#C0C0C0] hover:border-[#8E8E8E] hover:scale-105"
                     }`}
                   >
                     <div
                       className="w-full h-full relative"
-                      style={{ background: mat.previewCss }}
-                    >
-                      {mat.type === "croc" && (
-                        <div
-                          className="w-full h-full opacity-40"
-                          style={{
-                            backgroundImage:
-                              "radial-gradient(#FFF 15%, transparent 16%)",
-                            backgroundSize: "8px 8px",
-                          }}
-                        />
-                      )}
-                      {mat.type === "perforated" && (
-                        <div
-                          className="w-full h-full opacity-50"
-                          style={{
-                            backgroundImage:
-                              "radial-gradient(#000 20%, transparent 20%)",
-                            backgroundSize: "5px 5px",
-                          }}
-                        />
-                      )}
-                    </div>
+                      style={{
+                        backgroundColor: mat.swatchHex?.slice(0, 7) || "#8B4513",
+                        backgroundImage: `url(${mat.textureUrl})`,
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                      }}
+                    />
                   </button>
                 );
               })}
@@ -220,20 +205,21 @@ export default function BottomControlDock({
           </div>
         </div>
 
-        {/* RIGHT HALF: Color Swatches */}
-        <div className="w-full h-full flex items-center justify-between pl-6 pr-6 sm:px-8">
+        {/* RIGHT HALF: Palette Icon + 6 Circular Color Swatches */}
+        <div className="w-full h-full flex items-center justify-center pl-6 pr-6 sm:px-8">
           <div className="flex items-center gap-4 sm:gap-6">
-            {/* Far left: Thin outline artist palette icon (20px, #7A7A7A) */}
-            <div className="text-[#7A7A7A] shrink-0">
+            {/* Far left: Artist palette icon (20px, #737373) */}
+            <div className="text-[#737373] shrink-0">
               <Palette size={20} strokeWidth={1.5} />
             </div>
 
-            {/* Color Swatch list (36px x 36px, rounded-full) */}
+            {/* 6 Circular Color Swatches (36px x 36px, rounded-full) */}
             <div className="flex items-center gap-2.5 sm:gap-3">
-              {allowedColors.map((col) => {
+              {colorList.map((col) => {
                 const isSelected =
                   currentPartState.colorHex.toLowerCase() ===
                   col.hex.toLowerCase();
+
                 return (
                   <button
                     key={col.id}
@@ -241,8 +227,8 @@ export default function BottomControlDock({
                     title={col.name}
                     className={`w-[36px] h-[36px] rounded-full cursor-pointer transition-all shrink-0 ${
                       isSelected
-                        ? "ring-2 ring-[#2B2B2B] ring-offset-2 ring-offset-white scale-105"
-                        : "border border-[#D0D0D0] hover:scale-105"
+                        ? "ring-2 ring-[#222222] ring-offset-2 ring-offset-[#EEEEEE] scale-105"
+                        : "border border-[#CECECE] hover:scale-105"
                     }`}
                     style={{ backgroundColor: col.hex }}
                   />

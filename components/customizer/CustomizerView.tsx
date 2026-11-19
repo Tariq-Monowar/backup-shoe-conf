@@ -46,8 +46,8 @@ export default function CustomizerView({
     setCustomizerState((prev) => ({
       ...prev,
       [partId]: {
-        ...prev[partId],
         materialId,
+        colorHex: "original", // Directly use the leather as texture
       },
     }));
   };
@@ -56,8 +56,8 @@ export default function CustomizerView({
     setCustomizerState((prev) => ({
       ...prev,
       [partId]: {
-        ...prev[partId],
-        colorHex,
+        materialId: prev[partId]?.materialId || "rosso",
+        colorHex, // Apply selected color on top of leather texture
       },
     }));
   };
