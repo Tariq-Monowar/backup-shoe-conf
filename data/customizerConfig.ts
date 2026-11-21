@@ -133,12 +133,12 @@ export const MATERIAL_REGISTRY: Record<string, MaterialOption> = Object.fromEntr
 export const ALL_LEATHER_IDS = LEATHER_TYPES.map((l) => l.id);
 
 // =========================================================================
-// 1. Master Shoe Part Registry (Definitions & Mesh Pattern Mappings)
+// 1. Master Shoe Part Registry (UI Display Metadata & Conceptual Part Catalog)
 // =========================================================================
 export interface MasterPartDefinition {
   id: string;
   name: string;
-  meshNames: string[];
+  meshNames?: string[]; // Generic fallback mesh patterns
   defaultMaterialId?: string;
   defaultColorHex?: string;
 }
@@ -147,39 +147,38 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
   vamp: {
     id: "vamp",
     name: "VAMP / FRONT",
-    meshNames: ["tripo_part_2", "tripo_part_4", "tripo_part_6", "vamp", "front"],
+    meshNames: ["vamp", "front", "mesh_vamp", "mesh_front"],
   },
   front: {
     id: "vamp",
     name: "VAMP / FRONT",
-    meshNames: ["tripo_part_2", "tripo_part_4", "tripo_part_6", "vamp", "front"],
+    meshNames: ["vamp", "front", "mesh_vamp", "mesh_front"],
   },
   toeCap: {
     id: "toeCap",
     name: "TOE CAP",
-    meshNames: ["tripo_part_14", "toe", "toecap", "toe_cap"],
+    meshNames: ["toecap", "toe", "toe_cap", "mesh_toe"],
   },
   toe: {
     id: "toeCap",
     name: "TOE CAP",
-    meshNames: ["tripo_part_14", "toe", "toecap", "toe_cap"],
+    meshNames: ["toecap", "toe", "toe_cap", "mesh_toe"],
   },
   collar: {
     id: "collar",
     name: "COLLAR",
-    meshNames: ["tripo_part_1", "tripo_part_5", "collar", "mesh_collar", "Collar"],
+    meshNames: ["collar", "mesh_collar", "Collar"],
   },
   quarter: {
     id: "quarter",
     name: "QUARTER",
-    meshNames: ["tripo_part_new_3", "tripo_part_new_4", "quarter", "mesh_quarter", "Quarter"],
+    meshNames: ["quarter", "mesh_quarter", "Quarter"],
   },
   quarterOverlays: {
     id: "quarterOverlays",
     name: "QUARTER OVERLAYS",
     meshNames: [
-      "tripo_part_new_1",
-      "mesh_overlay",
+      "overlay",
       "stripe",
       "center_stripe",
       "quarter_overlay",
@@ -191,8 +190,7 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
     id: "quarterOverlays",
     name: "QUARTER OVERLAYS",
     meshNames: [
-      "tripo_part_new_1",
-      "mesh_overlay",
+      "overlay",
       "stripe",
       "center_stripe",
       "quarter_overlay",
@@ -203,46 +201,22 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
   foxing: {
     id: "foxing",
     name: "FOXING",
-    meshNames: ["tripo_part_new_2", "mesh_foxing", "foxing", "heel", "Foxing"],
+    meshNames: ["foxing", "mesh_foxing", "heel", "Foxing"],
   },
   laces: {
     id: "laces",
     name: "LACES",
-    meshNames: [
-      "tripo_part_3",
-      "tripo_part_8",
-      "tripo_part_9",
-      "tripo_part_10",
-      "tripo_part_11",
-      "tripo_part_12",
-      "tripo_part_13",
-      "shoelace",
-      "mesh_laces",
-      "laces",
-      "Shoelace",
-    ],
+    meshNames: ["laces", "shoelace", "mesh_laces", "Shoelace"],
   },
   shoelace: {
     id: "laces",
     name: "LACES",
-    meshNames: [
-      "tripo_part_3",
-      "tripo_part_8",
-      "tripo_part_9",
-      "tripo_part_10",
-      "tripo_part_11",
-      "tripo_part_12",
-      "tripo_part_13",
-      "shoelace",
-      "mesh_laces",
-      "laces",
-      "Shoelace",
-    ],
+    meshNames: ["laces", "shoelace", "mesh_laces", "Shoelace"],
   },
   sole: {
     id: "sole",
     name: "SOLE",
-    meshNames: ["sole", "mesh_sole", "outsole", "Sole"],
+    meshNames: ["sole", "mesh_sole", "outsole", "midsole", "Sole"],
   },
   tongue: {
     id: "tongue",
@@ -267,7 +241,88 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
 };
 
 // =========================================================================
-// 2. Model Configuration Schema (Dynamic Segmentation per Model)
+// 2. Dynamic Model Mesh Registry (Specific Mesh Names per Model's .glb)
+// =========================================================================
+/**
+ * Stores the EXACT Three.js child mesh names for each specific 3D shoe model.
+ * Each model maps logical part IDs (e.g. 'vamp', 'sole', 'laces') to the
+ * actual mesh nodes present in that specific .glb file.
+ */
+export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
+  // PALERMO (/models/PALERMO.glb)
+  palermo: {
+    vamp: ["tripo_part_2", "tripo_part_4", "tripo_part_6"],
+    front: ["tripo_part_2", "tripo_part_4", "tripo_part_6"],
+    toeCap: ["tripo_part_14"],
+    toe: ["tripo_part_14"],
+    collar: ["tripo_part_1", "tripo_part_5"],
+    foxing: ["tripo_part_new_2"],
+    quarter: ["tripo_part_new_3", "tripo_part_new_4"],
+    quarterOverlays: ["tripo_part_new_1"],
+    quarter_overlay: ["tripo_part_new_1"],
+    laces: [
+      "tripo_part_3",
+      "tripo_part_8",
+      "tripo_part_9",
+      "tripo_part_10",
+      "tripo_part_11",
+      "tripo_part_12",
+      "tripo_part_13",
+    ],
+    shoelace: [
+      "tripo_part_3",
+      "tripo_part_8",
+      "tripo_part_9",
+      "tripo_part_10",
+      "tripo_part_11",
+      "tripo_part_12",
+      "tripo_part_13",
+    ],
+    sole: ["tripo_part_7"],
+    tongue: ["tripo_part_new_0"],
+    eyestays: ["tripo_part_0"],
+    eyestay: ["tripo_part_0"],
+    heelTab: ["tripo_part_new_4"],
+  },
+
+  // SIENA (/models/2.glb) - 19 isolated mesh nodes
+  siena: {
+    vamp: ["tripo_part_6"],
+    toeCap: ["tripo_part_2"],
+    laces: ["tripo_part_5"],
+    quarter: ["tripo_part_new_1", "tripo_part_new_2", "tripo_part_9"],
+    quarterOverlays: ["tripo_part_7", "tripo_part_10"],
+    collar: ["tripo_part_new_0"],
+    mudguard: ["tripo_part_0"],
+  },
+
+  // MILANO (/models/3.glb)
+  milano: {
+    foxing: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
+    quarter: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
+    quarterOverlays: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
+    quarter_overlay: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
+  },
+
+  // VERONA (/models/4.1.glb)
+  verona: {
+    vamp: ["node_0"],
+    front: ["node_0"],
+    toeCap: ["node_0"],
+    toe: ["node_0"],
+    foxing: ["node_0"],
+    quarterOverlays: ["node_0"],
+    quarter_overlay: ["node_0"],
+  },
+};
+
+// Aliases for shoe catalog IDs
+SHOE_MODEL_MESHES["shoe-2"] = SHOE_MODEL_MESHES.siena;
+SHOE_MODEL_MESHES["shoe-3"] = SHOE_MODEL_MESHES.milano;
+SHOE_MODEL_MESHES["shoe-4"] = SHOE_MODEL_MESHES.verona;
+
+// =========================================================================
+// 3. Model Configuration Schema (Active Editable Parts per Model)
 // =========================================================================
 export const shoeConfigs: Record<string, string[]> = {
   palermo: [
@@ -278,9 +333,13 @@ export const shoeConfigs: Record<string, string[]> = {
     "quarter",
     "quarterOverlays",
     "laces",
+    "sole",
+    "tongue",
+    "eyestays",
+    "heelTab",
   ],
-  milano: ["foxing", "quarter", "quarterOverlays"],
-  siena: ["vamp", "quarter", "laces", "collar"],
+  milano: ["foxing", "quarter", "quarterOverlays", "quarterOverlays"],
+  siena: ["vamp", "toeCap", "laces", "quarter","quarterOverlays", "collar", "mudguard"],
   verona: ["vamp", "toeCap", "foxing", "quarterOverlays"],
 };
 
@@ -290,27 +349,44 @@ shoeConfigs["shoe-3"] = shoeConfigs.milano;
 shoeConfigs["shoe-4"] = shoeConfigs.verona;
 
 /**
- * Returns the dynamic list of editable parts strictly configured for the given model ID.
+ * Returns the dynamic list of editable parts strictly configured for the given model ID,
+ * resolving the exact mesh names mapped specifically to this model's .glb file.
  */
 export function getModelParts(modelId: string): ShoePartConfig[] {
   const normKey = (modelId || "palermo").toLowerCase().trim();
   const partIds = shoeConfigs[normKey] || shoeConfigs.palermo;
+  const modelMeshMap = SHOE_MODEL_MESHES[normKey] || SHOE_MODEL_MESHES.palermo || {};
 
   const seen = new Set<string>();
   const parts: ShoePartConfig[] = [];
 
   for (const key of partIds) {
-    const def = MASTER_PART_REGISTRY[key];
-    if (def && !seen.has(def.id)) {
-      seen.add(def.id);
+    const meta = MASTER_PART_REGISTRY[key] || {
+      id: key,
+      name: key.toUpperCase(),
+      meshNames: [key],
+    };
+
+    if (!seen.has(meta.id)) {
+      seen.add(meta.id);
+
+      // Model-specific mesh resolution:
+      // 1. Look up exact mesh names in SHOE_MODEL_MESHES for this model by key or canonical ID
+      // 2. Fall back to generic meshNames from MASTER_PART_REGISTRY
+      const resolvedMeshNames =
+        modelMeshMap[key] ||
+        modelMeshMap[meta.id] ||
+        meta.meshNames ||
+        [meta.id];
+
       parts.push({
-        id: def.id,
-        name: def.name,
-        meshNames: def.meshNames,
+        id: meta.id,
+        name: meta.name,
+        meshNames: resolvedMeshNames,
         defaultMaterialId: "rosso",
         defaultColorHex: "model",
         allowedMaterials: ALL_LEATHER_IDS,
-        allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
+        allowedColors: COLOR_SWATCHES.map((c) => c.hex),
       });
     }
   }
