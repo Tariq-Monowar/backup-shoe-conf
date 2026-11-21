@@ -299,9 +299,13 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
   // MILANO (/models/3.glb)
   milano: {
     foxing: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
-    quarter: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
-    quarterOverlays: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
-    quarter_overlay: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
+    quarter: ["tripo_part_4", "tripo_part_9"],
+    collar: ["tripo_part_6", "tripo_part_3"],
+    quarterOverlays: ["tripo_part_10"],
+    saddle: ["tripo_part_new_0"],
+    toeCap: ["tripo_part_11"],
+    toeBox: ["tripo_part_14"],
+    laces: ["tripo_part_1"],
   },
 
   // VERONA (/models/4.1.glb)
@@ -338,7 +342,7 @@ export const shoeConfigs: Record<string, string[]> = {
     "eyestays",
     "heelTab",
   ],
-  milano: ["foxing", "quarter", "quarterOverlays", "quarterOverlays"],
+  milano: ["quarter", "collar", "quarterOverlays", "quarterOverlays", "saddle", "toeCap", "toeBox", "laces"],
   siena: ["vamp", "toeCap", "laces", "quarter","quarterOverlays", "collar", "mudguard"],
   verona: ["vamp", "toeCap", "foxing", "quarterOverlays"],
 };
