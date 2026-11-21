@@ -11,7 +11,6 @@ import {
   ShoppingBag,
   Check,
   ArrowLeft,
-  Sparkles,
 } from "lucide-react";
 import { productData, SizeRegion, ProductData } from "@/data/product";
 import { getShoeConfigById } from "@/data/customizerConfig";
@@ -353,8 +352,7 @@ export default function ProductDetail({
             href={`/customize/${activeProduct.id}`}
             className="w-full h-[46px] bg-[#2B2B2B] text-[#FFFFFF] text-[11px] font-medium tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer hover:bg-[#111111] transition-all rounded-none mt-2 shadow-sm group"
           >
-            <Sparkles size={14} className="text-[#E0A96D] group-hover:scale-110 transition-transform" />
-            <span>CUSTOMIZE THIS {activeProduct.name} IN 3D</span>
+            <span>CUSTOMIZE</span>
           </Link>
 
           {/* Accordion Rows */}
