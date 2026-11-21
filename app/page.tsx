@@ -1,5 +1,5 @@
-import ProductDetail from "@/components/ProductDetail";
+import ProductList from "@/components/ProductList";
 
 export default function Home() {
-  return <ProductDetail />;
+  return <ProductList />;
 }
