@@ -338,21 +338,21 @@ function GLTFModelRenderer({
   );
 }
 
-// Fallback boundary to cleanly show "loading.." if model fails to load
+// Fallback boundary to cleanly handle 3D model loading issues
 class GLTFErrorBoundary extends React.Component<
   {
     fallback: React.ReactNode;
     children: React.ReactNode;
   },
-  { hasError: boolean }
+  { hasError: boolean; errorMsg?: string }
 > {
   constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
     super(props);
     this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, errorMsg: error?.message };
   }
 
   componentDidCatch(error: unknown) {
@@ -388,12 +388,15 @@ export default function DynamicShoeModel({
 
   return (
     <GLTFErrorBoundary
+      key={shoeConfig.modelUrl}
       fallback={
         <Html center>
-          <div className="flex flex-col items-center justify-center gap-2.5 select-none pointer-events-none">
-            <div className="w-5 h-5 border-2 border-[#DCDCDC] border-t-[#2B2B2B] animate-spin" />
-            <span className="text-[11px] uppercase tracking-[0.18em] text-[#666666] font-medium whitespace-nowrap">
-              loading..
+          <div className="flex flex-col items-center justify-center gap-2 select-none px-4 py-3 bg-white/90 border border-[#DCDCDC] text-center shadow-sm">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#2B2B2B]">
+              3D Model Loading Issue
+            </span>
+            <span className="text-[10px] text-[#777777]">
+              Unable to load {shoeConfig.name} asset ({shoeConfig.modelUrl})
             </span>
           </div>
         </Html>

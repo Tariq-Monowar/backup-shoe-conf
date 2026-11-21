@@ -427,7 +427,7 @@ export const MILANO_SHOE: ShoeCatalogItem = {
 export const VERONA_SHOE: ShoeCatalogItem = {
   id: "shoe-4",
   name: "VERONA",
-  modelUrl: "/models/4.1.glb",
+  modelUrl: "/models/4.glb",
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("verona"),
 };
