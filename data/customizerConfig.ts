@@ -16,14 +16,14 @@ export interface ColorSwatchConfig {
   hex: string;
 }
 
-// Scalable Material Configuration (Currently Rosso only as requested)
+// Scalable Material Configuration (4 distinct textures matching reference toolbar)
 export const LEATHER_TYPES: LeatherTypeConfig[] = [
   {
     id: "rosso",
-    name: "Rosso",
-    category: "Softvelour-Leder",
+    name: "Softvelour-Leder",
+    category: "Softvelour",
     textureUrl: "/textures/rosso.png",
-    swatchHex: "#D41D0B",
+    swatchHex: "#2C2C2C",
     roughness: 0.9,
     bumpScale: 0.015,
     metalness: 0.0,
@@ -31,36 +31,38 @@ export const LEATHER_TYPES: LeatherTypeConfig[] = [
   },
   {
     id: "marrone",
-    name: "Marrone",
-    category: "Softvelour-Leder",
+    name: "Pebbled-Leder",
+    category: "Grain",
     textureUrl: "/textures/marrone.png",
-    swatchHex: "#12d40bff",
-    roughness: 0.9,
-    bumpScale: 0.015,
+    swatchHex: "#1C1C1C",
+    roughness: 0.85,
+    bumpScale: 0.018,
     metalness: 0.0,
     repeat: [4, 4],
   },
   {
     id: "grigio",
-    name: "Grigio",
-    category: "Softvelour-Leder",
+    name: "Camoscio-Leder",
+    category: "Suede",
     textureUrl: "/textures/grigio.png",
-    swatchHex: "#12d40bff",
-    roughness: 0.9,
-    bumpScale: 0.015,
+    swatchHex: "#C5A582",
+    roughness: 0.95,
+    bumpScale: 0.012,
     metalness: 0.0,
     repeat: [4, 4],
   },
 ];
 
-// Scalable Dynamic Color Swatches Configuration
+// Scalable Dynamic Color Swatches Configuration (Exact 1:1 match with reference toolbar)
 export const COLOR_SWATCHES: ColorSwatchConfig[] = [
+  { id: "nero", name: "Nero", hex: "#111111" },
+  { id: "cuoio", name: "Cuoio Brown", hex: "#853D1C" },
+  { id: "testa-di-moro", name: "Testa di Moro", hex: "#352018" },
+  { id: "blu-notte", name: "Blu Notte", hex: "#1D2338" },
+  { id: "sabbia", name: "Sabbia Nude", hex: "#F7CEB6" },
+  { id: "antracite", name: "Antracite", hex: "#282828" },
   { id: "rosso", name: "Rosso", hex: "#D41D0B" },
-  { id: "blu-notte", name: "Blu Notte", hex: "#1A1D2E" },
   { id: "bianco", name: "Bianco", hex: "#DDE2DF" },
-  { id: "testa-di-moro", name: "Testa di Moro", hex: "#3A3022" },
-  { id: "black", name: "Solid Black", hex: "#111111" },
-  { id: "cognac", name: "Cognac Brown", hex: "#8B4513" },
 ];
 
 // Backwards-compatible aliases
@@ -130,220 +132,224 @@ export const MATERIAL_REGISTRY: Record<string, MaterialOption> = Object.fromEntr
 // Helper array containing all active leather material IDs
 export const ALL_LEATHER_IDS = LEATHER_TYPES.map((l) => l.id);
 
+// =========================================================================
+// 1. Master Shoe Part Registry (Definitions & Mesh Pattern Mappings)
+// =========================================================================
+export interface MasterPartDefinition {
+  id: string;
+  name: string;
+  meshNames: string[];
+  defaultMaterialId?: string;
+  defaultColorHex?: string;
+}
+
+export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
+  vamp: {
+    id: "vamp",
+    name: "VAMP / FRONT",
+    meshNames: ["tripo_part_2", "tripo_part_4", "tripo_part_6", "vamp", "front"],
+  },
+  front: {
+    id: "vamp",
+    name: "VAMP / FRONT",
+    meshNames: ["tripo_part_2", "tripo_part_4", "tripo_part_6", "vamp", "front"],
+  },
+  toeCap: {
+    id: "toeCap",
+    name: "TOE CAP",
+    meshNames: ["tripo_part_14", "toe", "toecap", "toe_cap"],
+  },
+  toe: {
+    id: "toeCap",
+    name: "TOE CAP",
+    meshNames: ["tripo_part_14", "toe", "toecap", "toe_cap"],
+  },
+  collar: {
+    id: "collar",
+    name: "COLLAR",
+    meshNames: ["tripo_part_1", "tripo_part_5", "collar", "mesh_collar", "Collar"],
+  },
+  quarter: {
+    id: "quarter",
+    name: "QUARTER",
+    meshNames: ["tripo_part_new_3", "tripo_part_new_4", "quarter", "mesh_quarter", "Quarter"],
+  },
+  quarterOverlays: {
+    id: "quarterOverlays",
+    name: "QUARTER OVERLAYS",
+    meshNames: [
+      "tripo_part_new_1",
+      "mesh_overlay",
+      "stripe",
+      "center_stripe",
+      "quarter_overlay",
+      "quarteroverlay",
+      "quarteroverlays",
+    ],
+  },
+  quarter_overlay: {
+    id: "quarterOverlays",
+    name: "QUARTER OVERLAYS",
+    meshNames: [
+      "tripo_part_new_1",
+      "mesh_overlay",
+      "stripe",
+      "center_stripe",
+      "quarter_overlay",
+      "quarteroverlay",
+      "quarteroverlays",
+    ],
+  },
+  foxing: {
+    id: "foxing",
+    name: "FOXING",
+    meshNames: ["tripo_part_new_2", "mesh_foxing", "foxing", "heel", "Foxing"],
+  },
+  laces: {
+    id: "laces",
+    name: "LACES",
+    meshNames: [
+      "tripo_part_3",
+      "tripo_part_8",
+      "tripo_part_9",
+      "tripo_part_10",
+      "tripo_part_11",
+      "tripo_part_12",
+      "tripo_part_13",
+      "shoelace",
+      "mesh_laces",
+      "laces",
+      "Shoelace",
+    ],
+  },
+  shoelace: {
+    id: "laces",
+    name: "LACES",
+    meshNames: [
+      "tripo_part_3",
+      "tripo_part_8",
+      "tripo_part_9",
+      "tripo_part_10",
+      "tripo_part_11",
+      "tripo_part_12",
+      "tripo_part_13",
+      "shoelace",
+      "mesh_laces",
+      "laces",
+      "Shoelace",
+    ],
+  },
+  sole: {
+    id: "sole",
+    name: "SOLE",
+    meshNames: ["sole", "mesh_sole", "outsole", "Sole"],
+  },
+  tongue: {
+    id: "tongue",
+    name: "TONGUE",
+    meshNames: ["tongue", "mesh_tongue", "Tongue"],
+  },
+  eyestays: {
+    id: "eyestays",
+    name: "EYESTAYS",
+    meshNames: ["eyestay", "mesh_eyestay", "eyestays", "Eyestay"],
+  },
+  eyestay: {
+    id: "eyestays",
+    name: "EYESTAYS",
+    meshNames: ["eyestay", "mesh_eyestay", "eyestays", "Eyestay"],
+  },
+  heelTab: {
+    id: "heelTab",
+    name: "HEEL TAB",
+    meshNames: ["heeltab", "heel_tab", "heel", "heelTab"],
+  },
+};
+
+// =========================================================================
+// 2. Model Configuration Schema (Dynamic Segmentation per Model)
+// =========================================================================
+export const shoeConfigs: Record<string, string[]> = {
+  palermo: [
+    "front",
+    "toeCap",
+    "collar",
+    "foxing",
+    "quarter",
+    "quarterOverlays",
+    "laces",
+  ],
+  milano: ["foxing", "quarter", "quarterOverlays"],
+  siena: ["vamp", "quarter", "laces", "collar"],
+  verona: ["vamp", "toeCap", "foxing", "quarterOverlays"],
+};
+
+// Aliases for product catalog IDs
+shoeConfigs["shoe-2"] = shoeConfigs.siena;
+shoeConfigs["shoe-3"] = shoeConfigs.milano;
+shoeConfigs["shoe-4"] = shoeConfigs.verona;
+
+/**
+ * Returns the dynamic list of editable parts strictly configured for the given model ID.
+ */
+export function getModelParts(modelId: string): ShoePartConfig[] {
+  const normKey = (modelId || "palermo").toLowerCase().trim();
+  const partIds = shoeConfigs[normKey] || shoeConfigs.palermo;
+
+  const seen = new Set<string>();
+  const parts: ShoePartConfig[] = [];
+
+  for (const key of partIds) {
+    const def = MASTER_PART_REGISTRY[key];
+    if (def && !seen.has(def.id)) {
+      seen.add(def.id);
+      parts.push({
+        id: def.id,
+        name: def.name,
+        meshNames: def.meshNames,
+        defaultMaterialId: "rosso",
+        defaultColorHex: "model",
+        allowedMaterials: ALL_LEATHER_IDS,
+        allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
+      });
+    }
+  }
+
+  return parts;
+}
+
 // PALERMO Shoe Model Entry (Active Default)
 export const PALERMO_SHOE: ShoeCatalogItem = {
   id: "palermo",
   name: "PALERMO",
   modelUrl: "/models/PALERMO.glb",
   initialCameraPosition: [2.4, 1.2, 2.8],
-  parts: [
-    {
-      id: "front",
-      name: "FRONT",
-      meshNames: ["tripo_part_2", "tripo_part_4", "tripo_part_6"],
-      defaultMaterialId: "rosso",
-      defaultColorHex: "model",
-      allowedMaterials: ALL_LEATHER_IDS,
-      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    },
-    // {
-    //   id: "tongue",
-    //   name: "TONGUE",
-    //   meshNames: ["tongue", "mesh_tongue", "Tongue"],
-    //   defaultMaterialId: "rosso",
-    //   defaultColorHex: "model",
-    //   allowedMaterials: ALL_LEATHER_IDS,
-    //   allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    // },
-    {
-      id: "collar",
-      name: "COLLAR",
-      meshNames: ["tripo_part_1", "tripo_part_5",],
-      defaultMaterialId: "rosso",
-      defaultColorHex: "model",
-      allowedMaterials: ALL_LEATHER_IDS,
-      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    },
-    {
-      id: "toe",
-      name: "TOE",
-      meshNames: ["tripo_part_14",],
-      defaultMaterialId: "rosso",
-      defaultColorHex: "model",
-      allowedMaterials: ALL_LEATHER_IDS,
-      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    },
-    {
-      id: "foxing",
-      name: "FOXING",
-      meshNames: ["tripo_part_new_2", "mesh_foxing", "Foxing", "heel"],
-      defaultMaterialId: "rosso",
-      defaultColorHex: "model",
-      allowedMaterials: ALL_LEATHER_IDS,
-      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    },
-    {
-      id: "quarter",
-      name: "QUARTER",
-      meshNames: ["tripo_part_new_3", "tripo_part_new_4", "Quarter"],
-      defaultMaterialId: "rosso",
-      defaultColorHex: "model",
-      allowedMaterials: ALL_LEATHER_IDS,
-      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    },
-    {
-      id: "quarter_overlay",
-      name: "QUARTER OVERLAY",
-      meshNames: ["tripo_part_new_1", "mesh_overlay", "stripe", "center_stripe"],
-      defaultMaterialId: "rosso",
-      defaultColorHex: "model",
-      allowedMaterials: ALL_LEATHER_IDS,
-      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    },
-    // {
-    //   id: "eyestay",
-    //   name: "EYESTAY",
-    //   meshNames: ["eyestay", "mesh_eyestay", "Eyestay"],
-    //   defaultMaterialId: "rosso",
-    //   defaultColorHex: "model",
-    //   allowedMaterials: ALL_LEATHER_IDS,
-    //   allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    // },
-    {
-      id: "shoelace",
-      name: "SHOELACE",
-      meshNames: [
-        "tripo_part_3",
-        "tripo_part_8",
-        "tripo_part_9",
-        "tripo_part_10",
-        "tripo_part_11",
-        "tripo_part_12",
-        "tripo_part_13",
-        "shoelace",
-        "mesh_laces",
-        "Shoelace",
-        "laces",
-      ],
-      defaultMaterialId: "rosso",
-      defaultColorHex: "model",
-      allowedMaterials: ALL_LEATHER_IDS,
-      allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    },
-    // {
-    //   id: "sole",
-    //   name: "SOLE",
-    //   meshNames: ["sole", "mesh_sole", "Sole", "outsole"],
-    //   defaultMaterialId: "rosso",
-    //   defaultColorHex: "model",
-    //   allowedMaterials: ALL_LEATHER_IDS,
-    //   allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
-    // },
-  ],
-};
-
-// KOLO High-Top Boot (Legacy / Procedural fallback)
-export const KOLO_HIGH_TOP: ShoeCatalogItem = {
-  id: "kolo-hightop",
-  name: "KOLO High-Top Boot",
-  modelUrl: "/models/kolo_hightop.glb",
-  initialCameraPosition: [2.4, 1.2, 2.8],
-  parts: [
-    {
-      id: "tongue",
-      name: "TONGUE",
-      meshNames: ["tongue", "mesh_tongue", "Tongue"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#8B4513",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
-    },
-    {
-      id: "collar",
-      name: "COLLAR",
-      meshNames: ["collar", "mesh_collar", "Collar"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#8B4513",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
-    },
-    {
-      id: "foxing",
-      name: "FOXING",
-      meshNames: ["foxing", "mesh_foxing", "Foxing", "heel"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
-    },
-    {
-      id: "quarter",
-      name: "QUARTER",
-      meshNames: ["quarter", "mesh_quarter", "Quarter"],
-      defaultMaterialId: "crocodile_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
-    },
-    {
-      id: "quarter_overlay",
-      name: "QUARTER OVERLAY",
-      meshNames: ["quarter_overlay", "mesh_overlay", "stripe", "center_stripe"],
-      defaultMaterialId: "perforated_suede",
-      defaultColorHex: "#F5D6C6",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
-    },
-    {
-      id: "eyestay",
-      name: "EYESTAY",
-      meshNames: ["eyestay", "mesh_eyestay", "Eyestay"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "crocodile_leather", "perforated_suede", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
-    },
-    {
-      id: "shoelace",
-      name: "SHOELACE",
-      meshNames: ["shoelace", "mesh_laces", "Shoelace", "laces"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
-    },
-    {
-      id: "sole",
-      name: "SOLE",
-      meshNames: ["sole", "mesh_sole", "Sole", "outsole"],
-      defaultMaterialId: "smooth_leather",
-      defaultColorHex: "#111111",
-      allowedMaterials: ["smooth_leather", "carbon_mesh"],
-      allowedColors: ["#111111", "#8B4513", "#2C1B18", "#1B2432", "#F5D6C6", "#222222"],
-    },
-  ],
+  parts: getModelParts("palermo"),
 };
 
 // Specific Shoe Model Configurations
 export const SIENA_SHOE: ShoeCatalogItem = {
-  ...PALERMO_SHOE,
   id: "shoe-2",
   name: "SIENA",
   modelUrl: "/models/2.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  parts: getModelParts("siena"),
 };
 
 export const MILANO_SHOE: ShoeCatalogItem = {
-  ...PALERMO_SHOE,
   id: "shoe-3",
   name: "MILANO",
-  modelUrl: "/models/PALERMO.glb",
+  modelUrl: "/models/3.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  parts: getModelParts("milano"),
 };
 
 export const VERONA_SHOE: ShoeCatalogItem = {
-  ...PALERMO_SHOE,
   id: "shoe-4",
   name: "VERONA",
-  modelUrl: "/models/PALERMO.glb",
+  modelUrl: "/models/4.1.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  parts: getModelParts("verona"),
 };
 
 // PALERMO is the active default model
@@ -354,9 +360,18 @@ export const SHOE_CATALOG: ShoeCatalogItem[] = [
   SIENA_SHOE,
   MILANO_SHOE,
   VERONA_SHOE,
-  KOLO_HIGH_TOP,
 ];
 
 export function getShoeConfigById(id: string): ShoeCatalogItem {
-  return SHOE_CATALOG.find((s) => s.id === id) || PALERMO_SHOE;
+  const normId = (id || "palermo").toLowerCase().trim();
+  const found =
+    SHOE_CATALOG.find((s) => s.id.toLowerCase() === normId) ||
+    SHOE_CATALOG.find((s) => s.name.toLowerCase() === normId) ||
+    PALERMO_SHOE;
+
+  // Ensure parts are dynamically resolved strictly for this model
+  return {
+    ...found,
+    parts: getModelParts(found.id),
+  };
 }

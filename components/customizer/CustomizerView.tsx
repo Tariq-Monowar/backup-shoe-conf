@@ -1,9 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { ChevronLeft } from "lucide-react";
-import { DEFAULT_SHOE, PALERMO_SHOE, ShoeCatalogItem } from "@/data/customizerConfig";
+import {
+  DEFAULT_SHOE,
+  ShoeCatalogItem,
+  getModelParts,
+} from "@/data/customizerConfig";
 import BottomControlDock from "./BottomControlDock";
 
 // Dynamically import Three.js Canvas to prevent SSR hydration mismatch
@@ -25,31 +29,79 @@ export default function CustomizerView({
   shoeConfig = DEFAULT_SHOE,
   onClose,
 }: CustomizerViewProps) {
-  // Currently selected part in Row 1 (default: "shoelace")
-  const [activePartId, setActivePartId] = useState<string>("shoelace");
+  // Dynamically resolve editable parts strictly according to model configuration schema
+  const activeParts = useMemo(
+    () => getModelParts(shoeConfig.id),
+    [shoeConfig.id]
+  );
+
+  const dynamicShoeConfig = useMemo(
+    () => ({
+      ...shoeConfig,
+      parts: activeParts,
+    }),
+    [shoeConfig, activeParts]
+  );
+
+  // Active selected part in Row 1 (defaults to first available configured part)
+  const [activePartId, setActivePartId] = useState<string>(
+    () => activeParts[0]?.id || "vamp"
+  );
+
+  // Keep activePartId synchronized if model changes
+  useEffect(() => {
+    if (!activeParts.some((p) => p.id === activePartId)) {
+      setActivePartId(activeParts[0]?.id || "vamp");
+    }
+  }, [activeParts, activePartId]);
 
   // Track each part's active material and color hex
   const [customizerState, setCustomizerState] = useState<
     Record<string, { materialId: string; colorHex: string }>
   >(() => {
     const initial: Record<string, { materialId: string; colorHex: string }> = {};
-    shoeConfig.parts.forEach((p) => {
+    activeParts.forEach((p) => {
       initial[p.id] = {
-        materialId: p.defaultMaterialId,
-        colorHex: p.defaultColorHex,
+        materialId: p.defaultMaterialId || "rosso",
+        colorHex: p.defaultColorHex || "model",
       };
     });
     return initial;
   });
 
+  // Ensure state exists for all active parts
+  useEffect(() => {
+    setCustomizerState((prev) => {
+      let updated = false;
+      const next = { ...prev };
+      activeParts.forEach((p) => {
+        if (!next[p.id]) {
+          next[p.id] = {
+            materialId: p.defaultMaterialId || "rosso",
+            colorHex: p.defaultColorHex || "model",
+          };
+          updated = true;
+        }
+      });
+      return updated ? next : prev;
+    });
+  }, [activeParts]);
+
   const handleSelectMaterial = (partId: string, materialId: string) => {
-    setCustomizerState((prev) => ({
-      ...prev,
-      [partId]: {
-        materialId,
-        colorHex: "original", // Directly use the leather as texture
-      },
-    }));
+    setCustomizerState((prev) => {
+      const current = prev[partId];
+      // If user has already chosen a color, keep that color over the new material;
+      // otherwise, set to "original" so the authentic texture shows immediately!
+      const colorHex =
+        current && current.colorHex !== "model" ? current.colorHex : "original";
+      return {
+        ...prev,
+        [partId]: {
+          materialId,
+          colorHex,
+        },
+      };
+    });
   };
 
   const handleSelectColor = (partId: string, colorHex: string) => {
@@ -75,11 +127,11 @@ export default function CustomizerView({
       </button>
 
       {/* =========================================================================
-          TOP 3D STAGE (flex-1 / ~76% height): Clean studio light-gray (#F3F3F3)
+          TOP 3D STAGE (flex-1): Clean studio light-gray (#F3F3F3)
          ========================================================================= */}
       <main className="flex-1 w-full relative overflow-hidden bg-[#F3F3F3]">
         <CustomizerCanvas
-          shoeConfig={shoeConfig}
+          shoeConfig={dynamicShoeConfig}
           customizerState={customizerState}
           activePartId={activePartId}
           onSelectPart={setActivePartId}
@@ -87,10 +139,10 @@ export default function CustomizerView({
       </main>
 
       {/* =========================================================================
-          BOTTOM CONTROL DOCK (h-[24%] min-h-[175px])
+          BOTTOM CONTROL DOCK (Row 1: Dynamic Parts, Row 2: Textures & Colors)
          ========================================================================= */}
       <BottomControlDock
-        parts={shoeConfig.parts}
+        parts={activeParts}
         activePartId={activePartId}
         onSelectPart={setActivePartId}
         customizerState={customizerState}
@@ -100,4 +152,3 @@ export default function CustomizerView({
     </div>
   );
 }
-

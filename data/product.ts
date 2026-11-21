@@ -77,7 +77,7 @@ export const PRODUCTS_LIST: ProductData[] = [
   },
   {
     id: "shoe-2",
-    name: "SIENA",
+    name: "VICENZA",
     subtitle: "RETRO COURT SNEAKER - HERREN / DAMEN",
     price: 320,
     formattedPrice: "$320",
@@ -95,7 +95,7 @@ export const PRODUCTS_LIST: ProductData[] = [
         label: "Siena Studio Side View",
         thumbnailLabel: "Side Profile",
         src: "/images/2.jpeg",
-        alt: "Siena retro court sneaker",
+        alt: "Vicenza retro court sneaker",
       },
     ],
     description: [
@@ -146,7 +146,7 @@ export const PRODUCTS_LIST: ProductData[] = [
   },
   {
     id: "shoe-4",
-    name: "VERONA",
+    name: "VITERBO",
     subtitle: "MONOCHROME ELEVATED RUNNER - UNISEX",
     price: 310,
     formattedPrice: "$310",
@@ -159,16 +159,16 @@ export const PRODUCTS_LIST: ProductData[] = [
     sizeRegions: COMMON_SIZES,
     media: [
       {
-        id: "verona-hero",
+        id: "VITERBO-hero",
         type: "image",
-        label: "Verona Studio Profile",
+        label: "Viterbo Studio Profile",
         thumbnailLabel: "Side Profile",
         src: "/images/4.jpeg",
-        alt: "Verona monochrome elevated runner",
+        alt: "VITERBO monochrome elevated runner",
       },
     ],
     description: [
-      "The VERONA reimagines classic track and field running aesthetics through a monochromatic haute-couture lens. Featuring dynamic sculpted midsoles, reinforced eyelets, and asymmetric paneling.",
+      "The Viterbo reimagines classic track and field running aesthetics through a monochromatic haute-couture lens. Featuring dynamic sculpted midsoles, reinforced eyelets, and asymmetric paneling.",
       "Engineered with high-rebound cushioning and a grippy serrated outsole for optimal traction on urban pavements.",
     ],
     specifications: [
