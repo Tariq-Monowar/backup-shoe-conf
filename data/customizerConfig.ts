@@ -299,7 +299,7 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
   // MILANO (/models/3.glb)
   milano: {
     foxing: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
-    quarter: ["tripo_part_4", "tripo_part_9"],
+    quarter: ["tripo_part_4", "tripo_part_9","tripo_part_15", "tripo_part_16", "tripo_part_17"],
     collar: ["tripo_part_6", "tripo_part_3"],
     quarterOverlays: ["tripo_part_10"],
     saddle: ["tripo_part_new_0"],
