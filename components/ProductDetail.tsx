@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,21 +10,36 @@ import {
   User,
   ShoppingBag,
   Check,
+  ArrowLeft,
+  Sparkles,
 } from "lucide-react";
-import { productData, SizeRegion } from "@/data/product";
+import { productData, SizeRegion, ProductData } from "@/data/product";
+import { getShoeConfigById } from "@/data/customizerConfig";
 import CustomizerView from "./customizer/CustomizerView";
 
-export default function ProductDetail() {
-  // Media state: index 3 is the video thumbnail (default active media as per specification)
-  const [activeMediaIndex, setActiveMediaIndex] = useState(3);
+interface ProductDetailProps {
+  product?: ProductData;
+  onBackToCatalog?: () => void;
+  initialOpenCustomizer?: boolean;
+}
+
+export default function ProductDetail({
+  product = productData,
+  onBackToCatalog,
+  initialOpenCustomizer = false,
+}: ProductDetailProps) {
+  const activeProduct = product;
+
+  // Media state: defaults to index 0 (the primary product photo)
+  const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
-  // Sizing & Region state: EU 37 is the default selected size
+  // Sizing & Region state
   const [selectedRegion, setSelectedRegion] = useState<SizeRegion>(
-    productData.defaultRegion
+    activeProduct.defaultRegion
   );
   const [selectedSize, setSelectedSize] = useState<string>(
-    productData.defaultSize
+    activeProduct.defaultSize
   );
 
   // Accordion open/close state
@@ -42,19 +58,19 @@ export default function ProductDetail() {
   const [addedAnimation, setAddedAnimation] = useState(false);
 
   // 3D Customizer modal
-  const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
+  const [isCustomizerOpen, setIsCustomizerOpen] = useState(initialOpenCustomizer);
 
   // Media navigation handlers
   const handlePrevMedia = () => {
     setActiveMediaIndex((prev) =>
-      prev === 0 ? productData.media.length - 1 : prev - 1
+      prev === 0 ? activeProduct.media.length - 1 : prev - 1
     );
     setIsVideoPlaying(false);
   };
 
   const handleNextMedia = () => {
     setActiveMediaIndex((prev) =>
-      prev === productData.media.length - 1 ? 0 : prev + 1
+      prev === activeProduct.media.length - 1 ? 0 : prev + 1
     );
     setIsVideoPlaying(false);
   };
@@ -69,8 +85,8 @@ export default function ProductDetail() {
   // Region switcher handler
   const handleRegionChange = (region: SizeRegion) => {
     setSelectedRegion(region);
-    const sizes = productData.sizeRegions[region];
-    const currentIndex = productData.sizeRegions[selectedRegion].indexOf(selectedSize);
+    const sizes = activeProduct.sizeRegions[region];
+    const currentIndex = activeProduct.sizeRegions[selectedRegion].indexOf(selectedSize);
     if (currentIndex !== -1 && sizes[currentIndex]) {
       setSelectedSize(sizes[currentIndex]);
     } else {
@@ -87,35 +103,60 @@ export default function ProductDetail() {
     }, 1600);
   };
 
-  const currentMedia = productData.media[activeMediaIndex];
-  const currentSizes = productData.sizeRegions[selectedRegion];
+  const currentMedia = activeProduct.media[activeMediaIndex] || activeProduct.media[0];
+  const currentSizes = activeProduct.sizeRegions[selectedRegion];
+
+  // Specific 3D model config for this shoe
+  const currentShoeConfig = getShoeConfigById(activeProduct.shoeConfigId);
 
   return (
     <main className="w-full min-h-screen flex flex-col lg:flex-row m-0 p-0 overflow-x-hidden font-sans select-none bg-white">
       {/* =========================================================================
-          LEFT COLUMN (56% width, Solid light cool-gray #EFEFEF)
+          LEFT COLUMN (60% width, Solid light cool-gray #EFEFEF)
          ========================================================================= */}
       <section className="w-full lg:w-[60%] bg-[#EFEFEF] flex flex-col justify-between p-6 sm:p-8 lg:p-12 lg:h-screen lg:overflow-y-auto">
+        {/* Navigation & Back Row */}
+        <div className="w-full flex items-center justify-between">
+          {onBackToCatalog ? (
+            <button
+              onClick={onBackToCatalog}
+              className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] uppercase text-[#555555] hover:text-[#111111] transition-colors cursor-pointer py-1 group"
+            >
+              <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+              <span>ALL SHOES</span>
+            </button>
+          ) : (
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] uppercase text-[#555555] hover:text-[#111111] transition-colors cursor-pointer py-1 group"
+            >
+              <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+              <span>ALL SHOES</span>
+            </Link>
+          )}
 
-        {/* Product Title Block (Left-aligned, below navbar) */}
-        <div className="w-full mt-6 sm:mt-8">
+          <div className="flex items-center gap-2">
+            <span className="text-[9px] font-semibold tracking-[0.14em] uppercase text-[#777777] bg-white/70 px-2.5 py-1 border border-[#D8D8D8]">
+              {activeProduct.name} EDITION
+            </span>
+          </div>
+        </div>
+
+        {/* Product Title Block */}
+        <div className="w-full mt-4 sm:mt-6">
           <div className="flex items-start justify-between">
             <div>
-              {/* Small uppercase muted label (10px, #8E8E8E) */}
-              <div className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8E8E8E] mb-1.5">
-                {productData.subtitle}
+              <div className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#8E8E8E] mb-1">
+                {activeProduct.subtitle}
               </div>
-              {/* Large uppercase title (36px, regular/medium weight, #2B2B2B) */}
-              <h1 className="text-[36px] font-normal tracking-tight text-[#2B2B2B] uppercase leading-none">
-                {productData.name}
+              <h1 className="text-[34px] sm:text-[38px] font-normal tracking-tight text-[#2B2B2B] uppercase leading-none">
+                {activeProduct.name}
               </h1>
-              {/* Price below title (14px, #2B2B2B) */}
               <div className="text-[14px] font-normal text-[#2B2B2B] mt-2">
-                {productData.formattedPrice}
+                {activeProduct.formattedPrice}
               </div>
             </div>
 
-            {/* Wishlist Icon: Thin outline heart icon (18px) aligned on right side of left column at same vertical level as KOLO */}
             <button
               onClick={() => setIsWishlisted(!isWishlisted)}
               aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
@@ -137,7 +178,6 @@ export default function ProductDetail() {
         {/* Center Media Stage */}
         <div className="w-full flex-1 flex flex-col justify-center my-4 lg:my-6">
           <div className="relative w-full flex items-center justify-between">
-            {/* Left Thin Chevron (<) */}
             <button
               onClick={handlePrevMedia}
               aria-label="Previous image"
@@ -146,20 +186,19 @@ export default function ProductDetail() {
               <ChevronLeft size={28} strokeWidth={1} />
             </button>
 
-            {/* Centered rectangular media frame (16:9 aspect ratio) */}
+            {/* Media Frame showing the actual shoe photo */}
             <div className="relative w-full max-w-[560px] mx-2 sm:mx-6 aspect-[16/9] bg-[#E8E8E8] overflow-hidden flex items-center justify-center select-none shadow-none rounded-none">
-              {/* <img
-                src={currentMedia.src}
-                alt={currentMedia.alt}
-                className={`w-full h-full object-cover select-none transition-all duration-300 ${
-                  currentMedia.type === "video" && !isVideoPlaying
+              <img
+                src={currentMedia?.src || activeProduct.thumbnail}
+                alt={currentMedia?.alt || activeProduct.name}
+                className={`w-full h-full object-contain p-2 select-none transition-all duration-300 ${
+                  currentMedia?.type === "video" && !isVideoPlaying
                     ? "filter blur-[1px] scale-[1.01]"
                     : ""
                 }`}
-              /> */}
+              />
 
-              {/* Default active media shows blurred background with crisp white outline play triangle icon (48px) centered */}
-              {currentMedia.type === "video" && (
+              {currentMedia?.type === "video" && (
                 <button
                   onClick={() => setIsVideoPlaying(!isVideoPlaying)}
                   aria-label={isVideoPlaying ? "Pause video preview" : "Play video preview"}
@@ -173,7 +212,6 @@ export default function ProductDetail() {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     >
-                      {/* Equilateral centered play triangle outline */}
                       <polygon points="18,12 36,24 18,36" fill="none" />
                     </svg>
                   </div>
@@ -181,7 +219,6 @@ export default function ProductDetail() {
               )}
             </div>
 
-            {/* Right Thin Chevron (>) */}
             <button
               onClick={handleNextMedia}
               aria-label="Next image"
@@ -192,9 +229,9 @@ export default function ProductDetail() {
           </div>
         </div>
 
-        {/* Bottom Thumbnail Strip: Centered row of 4 square thumbnail boxes (64px x 64px, #E5E5E5 / #F8F8F8 background, 12px gap) */}
+        {/* Bottom Thumbnail Strip */}
         <div className="w-full flex items-center justify-center gap-[12px] pb-1">
-          {productData.media.map((item, idx) => {
+          {activeProduct.media.map((item, idx) => {
             const isActive = activeMediaIndex === idx;
             return (
               <button
@@ -207,13 +244,12 @@ export default function ProductDetail() {
                     : "border border-[#D8D8D8] hover:border-[#8E8E8E]"
                 }`}
               >
-                {/* <img
+                <img
                   src={item.src}
                   alt={item.thumbnailLabel}
-                  className="w-full h-full object-cover"
-                /> */}
+                  className="w-full h-full object-contain p-1"
+                />
 
-                {/* Box 4: Video thumbnail box with centered thin outline play triangle icon */}
                 {item.type === "video" && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/25">
                     <svg
@@ -234,10 +270,9 @@ export default function ProductDetail() {
       </section>
 
       {/* =========================================================================
-          RIGHT COLUMN (44% width, Solid pure white #FFFFFF)
+          RIGHT COLUMN (40% width, Solid pure white #FFFFFF)
          ========================================================================= */}
       <section className="w-full lg:w-[40%] bg-[#FFFFFF] flex flex-col justify-between p-6 sm:p-8 lg:p-12 min-h-screen lg:h-screen lg:overflow-y-auto">
-        {/* Top-Right Utility Icons: Right-aligned thin outline User Profile (20px) and Shopping Bag (20px) with 24px spacing */}
         <div className="w-full flex items-center justify-end gap-[24px] h-[40px]">
           <button
             aria-label="User profile"
@@ -252,52 +287,47 @@ export default function ProductDetail() {
           >
             <ShoppingBag size={20} strokeWidth={1.25} />
             {bagCount > 0 && (
-              <span className="absolute -top-1 -right-1.5 w-4 h-4 bg-[#2B2B2B] text-white text-[9px] font-bold flex items-center justify-center rounded-none leading-none">
+              <span className="absolute -top-1 -right-1 w-[14px] h-[14px] bg-[#2B2B2B] text-white text-[9px] flex items-center justify-center rounded-full font-medium">
                 {bagCount}
               </span>
             )}
           </button>
         </div>
 
-        {/* Middle Content Section */}
-        <div className="w-full my-auto py-6 space-y-6">
-          {/* Size Selector Section */}
-          <div className="w-full">
-            {/* Header Row (with 1px solid #D8D8D8 bottom border) */}
-            <div className="flex items-center justify-between pb-2.5 border-b border-[#D8D8D8]">
-              <div className="flex items-center gap-3">
-                <span className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#2B2B2B]">
-                  SELECT SIZE
-                </span>
-                {/* Inline Region Tabs: EU (bold/active #2B2B2B) / UK / US / JPN (#A0A0A0, interactive switcher) */}
-                <div className="flex items-center gap-1.5 text-[11px] tracking-[0.12em]">
-                  {(["EU", "UK", "US", "JPN"] as SizeRegion[]).map(
-                    (region, idx) => (
-                      <React.Fragment key={region}>
-                        {idx > 0 && <span className="text-[#A0A0A0]">/</span>}
-                        <button
-                          onClick={() => handleRegionChange(region)}
-                          className={`cursor-pointer transition-colors ${
-                            selectedRegion === region
-                              ? "font-bold text-[#2B2B2B]"
-                              : "font-normal text-[#A0A0A0] hover:text-[#2B2B2B]"
-                          }`}
-                        >
-                          {region}
-                        </button>
-                      </React.Fragment>
-                    )
+        {/* Middle Configuration Stack */}
+        <div className="w-full my-auto py-6 flex flex-col justify-center">
+          {/* Region Tabs */}
+          <div className="w-full flex items-center justify-start gap-[16px] border-b border-[#D8D8D8] pb-1">
+            {(["EU", "UK", "US", "JPN"] as SizeRegion[]).map((region) => {
+              const isActive = selectedRegion === region;
+              return (
+                <button
+                  key={region}
+                  onClick={() => handleRegionChange(region)}
+                  className={`text-[12px] font-normal tracking-[0.14em] uppercase py-1 cursor-pointer transition-colors relative ${
+                    isActive
+                      ? "text-[#2B2B2B] font-medium"
+                      : "text-[#8E8E8E] hover:text-[#2B2B2B]"
+                  }`}
+                >
+                  {region}
+                  {isActive && (
+                    <span className="absolute bottom-[-5px] left-0 w-full h-[2px] bg-[#2B2B2B]" />
                   )}
-                </div>
-              </div>
+                </button>
+              );
+            })}
+          </div>
 
-              {/* Far Right: Thin downward chevron (v) */}
-              <div className="text-[#2B2B2B]">
-                <ChevronDown size={14} strokeWidth={1.25} />
-              </div>
+          {/* Size Section */}
+          <div className="w-full my-6">
+            <div className="flex items-center justify-between text-[11px] font-normal tracking-[0.14em] uppercase text-[#2B2B2B]">
+              <span>SELECT SIZE</span>
+              <span className="text-[#8E8E8E] underline cursor-pointer hover:text-[#2B2B2B] transition-colors">
+                FIND YOUR SIZE
+              </span>
             </div>
 
-            {/* Size Grid (2 rows x 6 columns, 8px gap, sharp square 0px corners) */}
             <div className="grid grid-cols-6 gap-[8px] mt-4 w-full lg:w-1/2">
               {currentSizes.map((size) => {
                 const isSelected = selectedSize === size;
@@ -318,18 +348,17 @@ export default function ProductDetail() {
             </div>
           </div>
 
-          {/* Primary Customizer Button */}
-          {/* Full-width rectangular button (height: 44px, 0px radius, solid #2B2B2B fill, #FFFFFF uppercase 11px tracking-wider text) */}
-          <button
-            onClick={() => setIsCustomizerOpen(true)}
-            className="w-full h-[44px] bg-[#2B2B2B] text-[#FFFFFF] text-[11px] font-normal tracking-[0.18em] uppercase flex items-center justify-center cursor-pointer hover:bg-[#1A1A1A] transition-colors rounded-none mt-2"
+          {/* Primary Customizer Button (Direct URL navigation to /customize/[id]) */}
+          <Link
+            href={`/customize/${activeProduct.id}`}
+            className="w-full h-[46px] bg-[#2B2B2B] text-[#FFFFFF] text-[11px] font-medium tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer hover:bg-[#111111] transition-all rounded-none mt-2 shadow-sm group"
           >
-            CUSTOMIZE YOUR SHOE
-          </button>
+            <Sparkles size={14} className="text-[#E0A96D] group-hover:scale-110 transition-transform" />
+            <span>CUSTOMIZE THIS {activeProduct.name} IN 3D</span>
+          </Link>
 
-          {/* Accordion Rows: Two full-width rows separated by 1px solid #D8D8D8 bottom borders (padding: 16px 0) */}
-          <div className="w-full pt-1">
-            {/* Row 1: DESCRIPTION */}
+          {/* Accordion Rows */}
+          <div className="w-full pt-4">
             <div className="border-b border-[#D8D8D8]">
               <button
                 onClick={() => setDescriptionOpen(!descriptionOpen)}
@@ -349,14 +378,13 @@ export default function ProductDetail() {
 
               {descriptionOpen && (
                 <div className="pb-4 pt-1 text-[12px] text-[#555555] leading-relaxed space-y-2">
-                  {productData.description.map((paragraph, index) => (
+                  {activeProduct.description.map((paragraph, index) => (
                     <p key={index}>{paragraph}</p>
                   ))}
                 </div>
               )}
             </div>
 
-            {/* Row 2: SPECIFICATION */}
             <div className="border-b border-[#D8D8D8]">
               <button
                 onClick={() => setSpecificationsOpen(!specificationsOpen)}
@@ -375,18 +403,14 @@ export default function ProductDetail() {
               </button>
 
               {specificationsOpen && (
-                <div className="pb-4 pt-1 text-[12px] text-[#555555] leading-relaxed divide-y divide-[#EFEFEF]">
-                  {productData.specifications.map((spec) => (
+                <div className="pb-4 pt-1 text-[11.5px] text-[#555555] space-y-2">
+                  {activeProduct.specifications.map((spec, index) => (
                     <div
-                      key={spec.label}
-                      className="py-1.5 flex justify-between items-baseline text-[11px]"
+                      key={index}
+                      className="flex items-start justify-between py-1 border-b border-[#F0F0F0] last:border-none"
                     >
-                      <span className="text-[#8E8E8E] uppercase tracking-wider">
-                        {spec.label}
-                      </span>
-                      <span className="text-[#2B2B2B] font-medium text-right max-w-[65%]">
-                        {spec.value}
-                      </span>
+                      <span className="font-medium text-[#2B2B2B]">{spec.label}</span>
+                      <span className="text-right text-[#666666]">{spec.value}</span>
                     </div>
                   ))}
                 </div>
@@ -395,10 +419,9 @@ export default function ProductDetail() {
           </div>
         </div>
 
-        {/* Bottom Purchase Bar (Pinned near bottom of right column) */}
+        {/* Bottom CTA Block */}
         <div className="w-full pt-4">
           <div className="w-full flex items-center justify-between gap-[3%]">
-            {/* Left (22% width, height: 44px): Sharp rectangular quantity dropdown box */}
             <div className="relative w-[22%]">
               <button
                 onClick={() => setIsQtyOpen(!isQtyOpen)}
@@ -417,7 +440,6 @@ export default function ProductDetail() {
                 />
               </button>
 
-              {/* Quantity Options Dropdown */}
               {isQtyOpen && (
                 <div className="absolute bottom-[46px] left-0 w-full bg-white border border-[#D8D8D8] shadow-sm z-20 rounded-none max-h-[160px] overflow-y-auto">
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((q) => (
@@ -441,7 +463,6 @@ export default function ProductDetail() {
               )}
             </div>
 
-            {/* Right (75% width, height: 44px): Solid #2B2B2B rectangular button with #FFFFFF uppercase 11px text: ADD TO BAG */}
             <button
               onClick={handleAddToBag}
               className={`w-[75%] h-[44px] text-[11px] font-normal tracking-[0.18em] uppercase flex items-center justify-center cursor-pointer transition-colors rounded-none ${
@@ -463,9 +484,12 @@ export default function ProductDetail() {
         </div>
       </section>
 
-      {/* 3D Customizer Full-screen 1:1 Implementation */}
+      {/* 3D Customizer Full-screen 1:1 Implementation rendering this specific shoe's 3D model */}
       {isCustomizerOpen && (
-        <CustomizerView onClose={() => setIsCustomizerOpen(false)} />
+        <CustomizerView
+          shoeConfig={currentShoeConfig}
+          onClose={() => setIsCustomizerOpen(false)}
+        />
       )}
     </main>
   );

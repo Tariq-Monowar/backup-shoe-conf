@@ -164,15 +164,15 @@ export default function BottomControlDock({
         <div className="absolute top-1/2 left-1/2 w-[1px] h-[40px] bg-[#D4D4D4] -translate-x-1/2 -translate-y-1/2" />
 
         {/* LEFT HALF: Copy Icon + Rounded Square Material Swatches */}
-        <div className="w-full h-full flex items-center justify-center pl-6 pr-4 sm:px-8">
-          <div className="flex items-center gap-4 sm:gap-6">
+        <div className="w-full h-full flex items-center justify-center pl-6 pr-4 sm:px-8 overflow-hidden">
+          <div className="flex items-center gap-3 sm:gap-5 max-w-full">
             {/* Far left: Copy / layers icon (matching screenshot) */}
             <div className="text-[#737373] shrink-0">
               <Copy size={20} strokeWidth={1.5} />
             </div>
 
-            {/* Dynamic Leather Material Swatches */}
-            <div className="flex items-center gap-3">
+            {/* Dynamic Leather Material Swatches (Smooth horizontal scroll for 100+ items) */}
+            <div className="flex items-center gap-3 overflow-x-auto py-1 max-w-[calc(100%-36px)] [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
               {materialList.map((mat) => {
                 const isSelected =
                   currentPartState.materialId === mat.id &&

@@ -110,28 +110,25 @@ export interface ShoeCatalogItem {
   parts: ShoePartConfig[];
 }
 
-export const MATERIAL_REGISTRY: Record<string, MaterialOption> = {
-  rosso: {
-    id: "rosso",
-    name: "Rosso",
-    type: "suede",
-    previewCss: "url(/textures/rosso.png)",
-    roughness: 0.9,
-    metalness: 0.0,
-    normalScale: 1.0,
-    repeat: [4, 4],
-  },
-  marrone: {
-    id: "marrone",
-    name: "Marrone",
-    type: "suede",
-    previewCss: "url(/textures/marrone2.png)",
-    roughness: 0.9,
-    metalness: 0.0,
-    normalScale: 1.0,
-    repeat: [4, 4],
-  },
-};
+// Automatically mirror MATERIAL_REGISTRY from LEATHER_TYPES to support 100+ items seamlessly
+export const MATERIAL_REGISTRY: Record<string, MaterialOption> = Object.fromEntries(
+  LEATHER_TYPES.map((l) => [
+    l.id,
+    {
+      id: l.id,
+      name: l.name,
+      type: "suede" as const,
+      previewCss: `url(${l.textureUrl})`,
+      roughness: l.roughness,
+      metalness: l.metalness ?? 0.0,
+      normalScale: 1.0,
+      repeat: l.repeat || [4, 4],
+    },
+  ])
+);
+
+// Helper array containing all active leather material IDs
+export const ALL_LEATHER_IDS = LEATHER_TYPES.map((l) => l.id);
 
 // PALERMO Shoe Model Entry (Active Default)
 export const PALERMO_SHOE: ShoeCatalogItem = {
@@ -146,7 +143,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
       meshNames: ["tripo_part_2", "tripo_part_4", "tripo_part_6"],
       defaultMaterialId: "rosso",
       defaultColorHex: "model",
-      allowedMaterials: ["rosso", "marrone"],
+      allowedMaterials: ALL_LEATHER_IDS,
       allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     // {
@@ -155,7 +152,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
     //   meshNames: ["tongue", "mesh_tongue", "Tongue"],
     //   defaultMaterialId: "rosso",
     //   defaultColorHex: "model",
-    //   allowedMaterials: ["rosso", "marrone"],
+    //   allowedMaterials: ALL_LEATHER_IDS,
     //   allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     // },
     {
@@ -164,7 +161,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
       meshNames: ["tripo_part_1", "tripo_part_5",],
       defaultMaterialId: "rosso",
       defaultColorHex: "model",
-      allowedMaterials: ["rosso", "marrone"],
+      allowedMaterials: ALL_LEATHER_IDS,
       allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
@@ -173,7 +170,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
       meshNames: ["tripo_part_14",],
       defaultMaterialId: "rosso",
       defaultColorHex: "model",
-      allowedMaterials: ["rosso", "marrone"],
+      allowedMaterials: ALL_LEATHER_IDS,
       allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
@@ -182,7 +179,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
       meshNames: ["tripo_part_new_2", "mesh_foxing", "Foxing", "heel"],
       defaultMaterialId: "rosso",
       defaultColorHex: "model",
-      allowedMaterials: ["rosso", "marrone"],
+      allowedMaterials: ALL_LEATHER_IDS,
       allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
@@ -191,7 +188,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
       meshNames: ["tripo_part_new_3", "tripo_part_new_4", "Quarter"],
       defaultMaterialId: "rosso",
       defaultColorHex: "model",
-      allowedMaterials: ["rosso", "marrone"],
+      allowedMaterials: ALL_LEATHER_IDS,
       allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     {
@@ -200,7 +197,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
       meshNames: ["tripo_part_new_1", "mesh_overlay", "stripe", "center_stripe"],
       defaultMaterialId: "rosso",
       defaultColorHex: "model",
-      allowedMaterials: ["rosso", "marrone"],
+      allowedMaterials: ALL_LEATHER_IDS,
       allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     // {
@@ -209,7 +206,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
     //   meshNames: ["eyestay", "mesh_eyestay", "Eyestay"],
     //   defaultMaterialId: "rosso",
     //   defaultColorHex: "model",
-    //   allowedMaterials: ["rosso", "marrone"],
+    //   allowedMaterials: ALL_LEATHER_IDS,
     //   allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     // },
     {
@@ -230,7 +227,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
       ],
       defaultMaterialId: "rosso",
       defaultColorHex: "model",
-      allowedMaterials: ["rosso", "marrone"],
+      allowedMaterials: ALL_LEATHER_IDS,
       allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     },
     // {
@@ -239,7 +236,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
     //   meshNames: ["sole", "mesh_sole", "Sole", "outsole"],
     //   defaultMaterialId: "rosso",
     //   defaultColorHex: "model",
-    //   allowedMaterials: ["rosso", "marrone"],
+    //   allowedMaterials: ALL_LEATHER_IDS,
     //   allowedColors: ["#D41D0B", "#1A1D2E", "#DDE2DF", "#3A3022", "#111111", "#8B4513"],
     // },
   ],
@@ -327,7 +324,39 @@ export const KOLO_HIGH_TOP: ShoeCatalogItem = {
   ],
 };
 
+// Specific Shoe Model Configurations
+export const SIENA_SHOE: ShoeCatalogItem = {
+  ...PALERMO_SHOE,
+  id: "shoe-2",
+  name: "SIENA",
+  modelUrl: "/models/2.glb",
+};
+
+export const MILANO_SHOE: ShoeCatalogItem = {
+  ...PALERMO_SHOE,
+  id: "shoe-3",
+  name: "MILANO",
+  modelUrl: "/models/PALERMO.glb",
+};
+
+export const VERONA_SHOE: ShoeCatalogItem = {
+  ...PALERMO_SHOE,
+  id: "shoe-4",
+  name: "VERONA",
+  modelUrl: "/models/PALERMO.glb",
+};
+
 // PALERMO is the active default model
 export const DEFAULT_SHOE: ShoeCatalogItem = PALERMO_SHOE;
 
-export const SHOE_CATALOG: ShoeCatalogItem[] = [PALERMO_SHOE, KOLO_HIGH_TOP];
+export const SHOE_CATALOG: ShoeCatalogItem[] = [
+  PALERMO_SHOE,
+  SIENA_SHOE,
+  MILANO_SHOE,
+  VERONA_SHOE,
+  KOLO_HIGH_TOP,
+];
+
+export function getShoeConfigById(id: string): ShoeCatalogItem {
+  return SHOE_CATALOG.find((s) => s.id === id) || PALERMO_SHOE;
+}

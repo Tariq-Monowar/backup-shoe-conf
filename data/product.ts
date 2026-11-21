@@ -16,6 +16,8 @@ export interface ProductData {
   price: number;
   formattedPrice: string;
   currency: string;
+  thumbnail: string;
+  shoeConfigId: string;
   navigation: string[];
   defaultRegion: SizeRegion;
   defaultSize: string;
@@ -30,67 +32,157 @@ export interface ProductData {
   }[];
 }
 
-export const productData: ProductData = {
-  id: "kolo-boot",
-  name: "KOLO",
-  subtitle: "KNÖCHELHOHE SCHUHE - DAMEN",
-  price: 299,
-  formattedPrice: "$299",
-  currency: "$",
-  navigation: ["MEN", "WOMEN", "KIDS", "SPORTS BRANDS"],
-  defaultRegion: "EU",
-  defaultSize: "37",
-  sizeRegions: {
-    EU: ["34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"],
-    UK: ["2", "2.5", "3", "3.5", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5"],
-    US: ["4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8", "8.5", "9", "9.5"],
-    JPN: ["21", "21.5", "22", "22.5", "23", "23.5", "24", "24.5", "25", "25.5", "26", "26.5"],
-  },
-  media: [
-    {
-      id: "media-front",
-      type: "image",
-      label: "Front Angle View",
-      thumbnailLabel: "Front Toe View",
-      src: "/images/shoe-front.svg",
-      alt: "Front/toe view of black ankle boot",
-    },
-    {
-      id: "media-back",
-      type: "image",
-      label: "Heel & Back View",
-      thumbnailLabel: "Back Heel View",
-      src: "/images/shoe-back.svg",
-      alt: "Back/heel view of black ankle boot",
-    },
-    {
-      id: "media-top",
-      type: "image",
-      label: "Top-Down Silhouette View",
-      thumbnailLabel: "Top Down View",
-      src: "/images/shoe-top.svg",
-      alt: "Top-down view of black ankle boot",
-    },
-    {
-      id: "media-video",
-      type: "video",
-      label: "KOLO Runway & Studio Reel",
-      thumbnailLabel: "Video Preview",
-      src: "/images/shoe-video-thumb.svg",
-      alt: "Video preview of KOLO black ankle boot",
-    },
-  ],
-  description: [
-    "Handcrafted from velvety matte Italian calf leather, the KOLO ankle boot features an architectural silhouette defined by seamless tonal elastic side gussets and a sculpted monolithic sole.",
-    "Engineered with a contoured leather footbed and Blake-stitched durability, the silhouette merges utilitarian precision with elevated high-fashion minimalism.",
-  ],
-  specifications: [
-    { label: "Upper", value: "100% Full-grain matte Italian calfskin" },
-    { label: "Lining", value: "Tonal breathable glove leather" },
-    { label: "Sole", value: "Vulcanized lightweight monolithic rubber (35mm drop)" },
-    { label: "Construction", value: "Artisanal Blake welted construction" },
-    { label: "Closure", value: "Dual elasticated Chelsea gussets with reinforced pull loop" },
-    { label: "Country of Origin", value: "Handcrafted in Civitanova Marche, Italy" },
-  ],
+const COMMON_SIZES = {
+  EU: ["34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45"],
+  UK: ["2", "2.5", "3", "3.5", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5"],
+  US: ["4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8", "8.5", "9", "9.5"],
+  JPN: ["21", "21.5", "22", "22.5", "23", "23.5", "24", "24.5", "25", "25.5", "26", "26.5"],
 };
 
+export const PRODUCTS_LIST: ProductData[] = [
+  {
+    id: "palermo",
+    name: "PALERMO",
+    subtitle: "LOW TOP LEATHER SNEAKER - UNISEX",
+    price: 349,
+    formattedPrice: "$349",
+    currency: "$",
+    thumbnail: "/images/palermo.jpeg",
+    shoeConfigId: "palermo",
+    navigation: ["MEN", "WOMEN", "KIDS", "SPORTS BRANDS"],
+    defaultRegion: "EU",
+    defaultSize: "37",
+    sizeRegions: COMMON_SIZES,
+    media: [
+      {
+        id: "palermo-hero",
+        type: "image",
+        label: "Palermo Side Profile View",
+        thumbnailLabel: "Side Profile",
+        src: "/images/palermo.jpeg",
+        alt: "Palermo low-top luxury Italian sneaker",
+      },
+    ],
+    description: [
+      "The PALERMO represents the pinnacle of Italian athletic minimalism. Sculpted with a low-slung, streamlined profile and balanced proportions, it effortlessly bridges classic court heritage with modern runway elegance.",
+      "Engineered with a supportive leather cupsole, anatomical arch support, and reinforced leather overlays, the PALERMO is tailored for uncompromising comfort and all-day wear.",
+    ],
+    specifications: [
+      { label: "Upper", value: "100% Full-grain Italian calfskin & supple softvelour suede" },
+      { label: "Lining", value: "Breathable tonal glove leather lining" },
+      { label: "Outsole", value: "Custom vulcanized Italian rubber cupsole (30mm drop)" },
+      { label: "Closure", value: "Tonal woven flat laces with branded metal aglets" },
+      { label: "Handcrafted In", value: "Civitanova Marche, Italy" },
+    ],
+  },
+  {
+    id: "shoe-2",
+    name: "SIENA",
+    subtitle: "RETRO COURT SNEAKER - HERREN / DAMEN",
+    price: 320,
+    formattedPrice: "$320",
+    currency: "$",
+    thumbnail: "/images/2.jpeg",
+    shoeConfigId: "shoe-2",
+    navigation: ["MEN", "WOMEN", "KIDS", "SPORTS BRANDS"],
+    defaultRegion: "EU",
+    defaultSize: "38",
+    sizeRegions: COMMON_SIZES,
+    media: [
+      {
+        id: "siena-hero",
+        type: "image",
+        label: "Siena Studio Side View",
+        thumbnailLabel: "Side Profile",
+        src: "/images/2.jpeg",
+        alt: "Siena retro court sneaker",
+      },
+    ],
+    description: [
+      "Inspired by vintage tennis silhouettes from the late 70s, the SIENA features clean layered overlays, refined toe perforations, and a distinguished padded collar for exceptional ankle support.",
+      "Finished with hand-burnished edges and subtle contrast accents, this silhouette embodies relaxed European luxury.",
+    ],
+    specifications: [
+      { label: "Upper", value: "Full-grain nappa leather and suede accents" },
+      { label: "Insole", value: "Removable ergonomic cushioned memory-foam footbed" },
+      { label: "Sole", value: "Non-marking dual-density textured gum sole" },
+      { label: "Construction", value: "Strobel stitched flexibility construction" },
+      { label: "Handcrafted In", value: "Montegranaro, Italy" },
+    ],
+  },
+  {
+    id: "shoe-3",
+    name: "MILANO",
+    subtitle: "MINIMALIST DERBY TRAINER - UNISEX",
+    price: 290,
+    formattedPrice: "$290",
+    currency: "$",
+    thumbnail: "/images/3.jpeg",
+    shoeConfigId: "shoe-3",
+    navigation: ["MEN", "WOMEN", "KIDS", "SPORTS BRANDS"],
+    defaultRegion: "EU",
+    defaultSize: "39",
+    sizeRegions: COMMON_SIZES,
+    media: [
+      {
+        id: "milano-hero",
+        type: "image",
+        label: "Milano Lateral Profile View",
+        thumbnailLabel: "Side Profile",
+        src: "/images/3.jpeg",
+        alt: "Milano minimalist derby trainer",
+      },
+    ],
+    description: [
+      "A celebration of architectural reduction: the MILANO strips away unnecessary adornments to showcase pure form, flawless hide selection, and continuous flowing lines.",
+      "Its ultralight chassis pairs with flexible Blake welt stitching to deliver a featherweight feel that transitions seamlessly from executive tailoring to weekend attire.",
+    ],
+    specifications: [
+      { label: "Upper", value: "Selected buttery calfskin hide" },
+      { label: "Lining", value: "Vegetable-tanned hypoallergenic calf lining" },
+      { label: "Sole", value: "Featherweight EVA sole with custom tread geometry" },
+      { label: "Handcrafted In", value: "Milan, Italy" },
+    ],
+  },
+  {
+    id: "shoe-4",
+    name: "VERONA",
+    subtitle: "MONOCHROME ELEVATED RUNNER - UNISEX",
+    price: 310,
+    formattedPrice: "$310",
+    currency: "$",
+    thumbnail: "/images/4.jpeg",
+    shoeConfigId: "shoe-4",
+    navigation: ["MEN", "WOMEN", "KIDS", "SPORTS BRANDS"],
+    defaultRegion: "EU",
+    defaultSize: "37",
+    sizeRegions: COMMON_SIZES,
+    media: [
+      {
+        id: "verona-hero",
+        type: "image",
+        label: "Verona Studio Profile",
+        thumbnailLabel: "Side Profile",
+        src: "/images/4.jpeg",
+        alt: "Verona monochrome elevated runner",
+      },
+    ],
+    description: [
+      "The VERONA reimagines classic track and field running aesthetics through a monochromatic haute-couture lens. Featuring dynamic sculpted midsoles, reinforced eyelets, and asymmetric paneling.",
+      "Engineered with high-rebound cushioning and a grippy serrated outsole for optimal traction on urban pavements.",
+    ],
+    specifications: [
+      { label: "Upper", value: "Premium softvelour suede with smooth calf panelling" },
+      { label: "Midsole", value: "Multi-density high-rebound cushioning" },
+      { label: "Sole", value: "Durable serrated rubber running tread" },
+      { label: "Handcrafted In", value: "Veneto, Italy" },
+    ],
+  },
+];
+
+// Active default product
+export const productData: ProductData = PRODUCTS_LIST[0];
+
+export function getProductById(id: string): ProductData {
+  return PRODUCTS_LIST.find((p) => p.id === id) || PRODUCTS_LIST[0];
+}

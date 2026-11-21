@@ -11,7 +11,7 @@ import {
 import {
   getGrayscaleLeatherTexture,
   getOriginalLeatherTexture,
-  preloadLeatherTypes,
+  preloadInitialLeather,
 } from "./leatherTextureLoader";
 import { getProceduralTextures } from "./proceduralTextures";
 
@@ -101,9 +101,9 @@ function GLTFModelRenderer({
     return cloned;
   }, [scene]);
 
-  // Preload and process leather types on mount for zero-latency texture switching
+  // Preload initial active leather for zero-latency startup without blocking 100+ items
   useEffect(() => {
-    preloadLeatherTypes();
+    preloadInitialLeather();
   }, []);
 
   // Mesh Inspection: Log meshes and materials once on mount

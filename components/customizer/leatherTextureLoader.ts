@@ -1,20 +1,40 @@
 import * as THREE from "three";
 import { LeatherTypeConfig, LEATHER_TYPES } from "@/data/customizerConfig";
 
-// In-memory cache for processed grayscale textures
+/**
+ * Maximum number of active WebGL textures allowed in GPU VRAM simultaneously.
+ * Scaled for 100+ items to prevent WebGL context loss and memory bloat on mobile/desktop.
+ */
+const MAX_ACTIVE_TEXTURES = 16;
+
+// LRU Caches for grayscale and original textures
 const grayscaleTextureCache = new Map<string, THREE.CanvasTexture>();
+const originalTextureCache = new Map<string, THREE.Texture>();
 
 /**
- * Loads an image from textureUrl, processes it through an offscreen HTML5 <canvas>
+ * LRU Cache Eviction Helper
+ * When cache size exceeds MAX_ACTIVE_TEXTURES, the least recently used texture
+ * is safely disposed from GPU VRAM and deleted from memory.
+ */
+function enforceLRUCache<T extends THREE.Texture>(cache: Map<string, T>, maxItems: number) {
+  if (cache.size > maxItems) {
+    const oldestEntry = cache.entries().next().value;
+    if (oldestEntry) {
+      const [oldestKey, oldestTexture] = oldestEntry;
+      try {
+        oldestTexture.dispose();
+      } catch (err) {
+        console.warn(`[LRU Cache] Failed to dispose texture ${oldestKey}:`, err);
+      }
+      cache.delete(oldestKey);
+    }
+  }
+}
+
+/**
+ * Loads an image from textureUrl on-demand, processes it through an offscreen HTML5 <canvas>
  * to extract a pure grayscale luminance map (stripping out red/color hue), and
  * returns a configured THREE.CanvasTexture ready for dynamic color multiplication & bump mapping.
- *
- * Requirements met:
- * - Desaturated / grayscale luminance map preserving 100% micro-shadows & grain
- * - THREE.SRGBColorSpace
- * - THREE.RepeatWrapping
- * - repeat.set(4, 4)
- * - needsUpdate = true
  */
 export function getGrayscaleLeatherTexture(
   config: LeatherTypeConfig
@@ -23,10 +43,14 @@ export function getGrayscaleLeatherTexture(
 
   const cacheKey = config.textureUrl;
   if (grayscaleTextureCache.has(cacheKey)) {
-    return grayscaleTextureCache.get(cacheKey)!;
+    // Refresh LRU order (re-insert at the end of the map)
+    const existing = grayscaleTextureCache.get(cacheKey)!;
+    grayscaleTextureCache.delete(cacheKey);
+    grayscaleTextureCache.set(cacheKey, existing);
+    return existing;
   }
 
-  // Create temporary initial 1x1 neutral canvas while image loads
+  // Create temporary initial 1x1 neutral canvas while image streams in
   const tempCanvas = document.createElement("canvas");
   tempCanvas.width = 1;
   tempCanvas.height = 1;
@@ -44,9 +68,11 @@ export function getGrayscaleLeatherTexture(
   canvasTexture.repeat.set(rx, ry);
   canvasTexture.needsUpdate = true;
 
+  // Insert into LRU cache and enforce boundary
   grayscaleTextureCache.set(cacheKey, canvasTexture);
+  enforceLRUCache(grayscaleTextureCache, MAX_ACTIVE_TEXTURES);
 
-  // Load the source texture image
+  // Load the source texture image asynchronously
   const img = new Image();
   img.crossOrigin = "anonymous";
   img.src = config.textureUrl;
@@ -69,7 +95,6 @@ export function getGrayscaleLeatherTexture(
       const r = data[i];
       const g = data[i + 1];
       const b = data[i + 2];
-      // Perceptual luminance calculation (ITU-R BT.601)
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
       if (lum < minLum) minLum = lum;
       if (lum > maxLum) maxLum = lum;
@@ -83,8 +108,6 @@ export function getGrayscaleLeatherTexture(
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 
       // Normalize luminance to a high-key range [215, 255]
-      // This strips out any red hue completely while keeping crisp micro-shadows,
-      // so any target color (Bianco, Rosso, Blu Notte, etc.) multiplies with 100% color accuracy!
       const norm = (lum - minLum) / range;
       const grayVal = Math.round(215 + norm * 40);
 
@@ -106,17 +129,14 @@ export function getGrayscaleLeatherTexture(
   };
 
   img.onerror = (err) => {
-    console.error(`Failed to load texture for grayscale processing: ${config.textureUrl}`, err);
+    console.error(`[Texture Engine] Failed to load texture: ${config.textureUrl}`, err);
   };
 
   return canvasTexture;
 }
 
-// In-memory cache for original direct leather textures
-const originalTextureCache = new Map<string, THREE.Texture>();
-
 /**
- * Loads the source leather texture directly without desaturation or color processing,
+ * Loads the source leather texture directly on-demand without desaturation,
  * ready to be applied directly as a map with authentic original color & grain.
  */
 export function getOriginalLeatherTexture(
@@ -126,7 +146,11 @@ export function getOriginalLeatherTexture(
 
   const cacheKey = config.textureUrl;
   if (originalTextureCache.has(cacheKey)) {
-    return originalTextureCache.get(cacheKey)!;
+    // Refresh LRU order
+    const existing = originalTextureCache.get(cacheKey)!;
+    originalTextureCache.delete(cacheKey);
+    originalTextureCache.set(cacheKey, existing);
+    return existing;
   }
 
   const loader = new THREE.TextureLoader();
@@ -139,16 +163,20 @@ export function getOriginalLeatherTexture(
   texture.needsUpdate = true;
 
   originalTextureCache.set(cacheKey, texture);
+  enforceLRUCache(originalTextureCache, MAX_ACTIVE_TEXTURES);
+
   return texture;
 }
 
 /**
- * Preload and process all configured leather types on mount
+ * Preloads ONLY initial active items to ensure zero-latency startup
+ * without blocking the main thread when 100+ items exist in the catalog.
  */
-export function preloadLeatherTypes(types: LeatherTypeConfig[] = LEATHER_TYPES): void {
+export function preloadInitialLeather(initialLeather?: LeatherTypeConfig): void {
   if (typeof window === "undefined") return;
-  types.forEach((t) => {
-    getGrayscaleLeatherTexture(t);
-    getOriginalLeatherTexture(t);
-  });
+  const target = initialLeather || LEATHER_TYPES[0];
+  if (target) {
+    getGrayscaleLeatherTexture(target);
+    getOriginalLeatherTexture(target);
+  }
 }
