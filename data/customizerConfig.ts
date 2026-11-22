@@ -319,12 +319,22 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
     laces: ["tripo_part_3"],
     heelCounter: ["tripo_part_5"]
   },
+  aqua: {
+    vamp: ["tripo_part_new_2"],
+    overlay: ["tripo_part_9"],
+    quarter: ["tripo_part_0"],
+    quarterOverlay: ["tripo_part_new_3"],
+    quarterPanel: ["tripo_part_new_1", "tripo_part_12"],
+    collar: ["tripo_part_new_4"],
+    laces: ["tripo_part_6"],
+  },
 };
 
 // Aliases for shoe catalog IDs
 SHOE_MODEL_MESHES["shoe-2"] = SHOE_MODEL_MESHES.siena;
 SHOE_MODEL_MESHES["shoe-3"] = SHOE_MODEL_MESHES.milano;
 SHOE_MODEL_MESHES["shoe-4"] = SHOE_MODEL_MESHES.verona;
+SHOE_MODEL_MESHES["shoe-5"] = SHOE_MODEL_MESHES.aqua;
 
 // =========================================================================
 // 3. Model Configuration Schema (Active Editable Parts per Model)
@@ -346,12 +356,14 @@ export const shoeConfigs: Record<string, string[]> = {
   milano: ["quarter", "collar", "quarterOverlays", "quarterOverlays", "saddle", "toeCap", "toeBox", "laces"],
   siena: ["vamp", "toeCap", "laces", "quarter","quarterOverlays", "collar", "mudguard"],
   verona: ["shoeEyestay", "toeCap", "backStay", "quarter", "quarterOverlays", "tongue", "laces", "heelCounter"],
+  aqua: ["vamp", "overlay", "quarter", "quarterOverlay", "quarterPanel", "collar", "laces"],
 };
 
 // Aliases for product catalog IDs
 shoeConfigs["shoe-2"] = shoeConfigs.siena;
 shoeConfigs["shoe-3"] = shoeConfigs.milano;
 shoeConfigs["shoe-4"] = shoeConfigs.verona;
+shoeConfigs["shoe-5"] = shoeConfigs.aqua;
 
 /**
  * Returns the dynamic list of editable parts strictly configured for the given model ID,
@@ -432,6 +444,13 @@ export const VERONA_SHOE: ShoeCatalogItem = {
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("verona"),
 };
+export const AQUA_SHOE: ShoeCatalogItem = {
+  id: "shoe-5",
+  name: "AQUA",
+  modelUrl: "/models/5.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  parts: getModelParts("aqua"),
+};
 
 // PALERMO is the active default model
 export const DEFAULT_SHOE: ShoeCatalogItem = PALERMO_SHOE;
@@ -441,6 +460,7 @@ export const SHOE_CATALOG: ShoeCatalogItem[] = [
   SIENA_SHOE,
   MILANO_SHOE,
   VERONA_SHOE,
+  AQUA_SHOE,
 ];
 
 export function getShoeConfigById(id: string): ShoeCatalogItem {
