@@ -178,6 +178,40 @@ export const PRODUCTS_LIST: ProductData[] = [
       { label: "Handcrafted In", value: "Veneto, Italy" },
     ],
   },
+  {
+    id: "shoe-5",
+    name: "AQUA",
+    subtitle: "MONOCHROME ELEVATED RUNNER - UNISEX",
+    price: 310,
+    formattedPrice: "$310",
+    currency: "$",
+    thumbnail: "/images/5.jpeg",
+    shoeConfigId: "shoe-4",
+    navigation: ["MEN", "WOMEN", "KIDS", "SPORTS BRANDS"],
+    defaultRegion: "EU",
+    defaultSize: "37",
+    sizeRegions: COMMON_SIZES,
+    media: [
+      {
+        id: "AQUA-hero",
+        type: "image",
+        label: "AQUA Studio Profile",
+        thumbnailLabel: "Side Profile",
+        src: "/images/5.jpeg",
+        alt: "AQUA monochrome elevated runner",
+      },
+    ],
+    description: [
+      "The AQUA reimagines classic track and field running aesthetics through a monochromatic haute-couture lens. Featuring dynamic sculpted midsoles, reinforced eyelets, and asymmetric paneling.",
+      "Engineered with high-rebound cushioning and a grippy serrated outsole for optimal traction on urban pavements.",
+    ],
+    specifications: [
+      { label: "Upper", value: "Premium softvelour suede with smooth calf panelling" },
+      { label: "Midsole", value: "Multi-density high-rebound cushioning" },
+      { label: "Sole", value: "Durable serrated rubber running tread" },
+      { label: "Handcrafted In", value: "Veneto, Italy" },
+    ],
+  },
 ];
 
 // Active default product

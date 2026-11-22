@@ -30,6 +30,39 @@ export const LEATHER_TYPES: LeatherTypeConfig[] = [
     repeat: [4, 4],
   },
   {
+    id: "mesh-braun",
+    name: "Mesh Braun",
+    category: "Mesh",
+    textureUrl: "/textures/mesh_braun.png",
+    swatchHex: "#2C2C2C",
+    roughness: 0.9,
+    bumpScale: 0.015,
+    metalness: 0.0,
+    repeat: [1, 1],
+  },
+  {
+    id: "pelle-coccodrillo",
+    name: "Pelle Coccodrillo",
+    category: "Pelle Coccodrillo",
+    textureUrl: "/textures/pelle-coccodrillo.png",
+    swatchHex: "#4A2311",
+    roughness: 0.9,
+    bumpScale: 0.015,
+    metalness: 0.0,
+    repeat: [1.5, 1.5],
+  },
+  // {
+  //   id: "pelle-coccodrillo",
+  //   name: "Pelle Coccodrillo",
+  //   category: "Pelle Coccodrillo",
+  //   textureUrl: "/textures/pelle-coccodrillo.png",
+  //   swatchHex: "#4A2311",
+  //   roughness: 0.62,
+  //   bumpScale: 0.025,
+  //   metalness: 0.0,
+  //   repeat: [1.5, 1.5],
+  // },
+  {
     id: "marrone",
     name: "Pebbled-Leder",
     category: "Grain",
@@ -251,55 +284,38 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
 export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
   // PALERMO (/models/PALERMO.glb)
   palermo: {
-    vamp: ["tripo_part_2", "tripo_part_4", "tripo_part_6"],
-    front: ["tripo_part_2", "tripo_part_4", "tripo_part_6"],
-    toeCap: ["tripo_part_14"],
-    toe: ["tripo_part_14"],
-    collar: ["tripo_part_1", "tripo_part_5"],
-    foxing: ["tripo_part_new_2"],
-    quarter: ["tripo_part_new_3", "tripo_part_new_4"],
-    quarterOverlays: ["tripo_part_new_1"],
-    quarter_overlay: ["tripo_part_new_1"],
+    vamp: ["vamp_2", "vamp_4", "vamp_6"],
+    toeCap: ["toe_cap"],
+    collar: ["collar_1", "collar_2"],
+    foxing: ["foxing"],
+    quarter: ["quarter_1", "quarter_2"],
+    quarterOverlays: ["quarterOverlays"],
     laces: [
-      "tripo_part_3",
-      "tripo_part_8",
-      "tripo_part_9",
-      "tripo_part_10",
-      "tripo_part_11",
-      "tripo_part_12",
-      "tripo_part_13",
+      "laces_1",
+      "laces_2",
+      "laces_3",
+      "laces_4",
+      "laces_5",
+      "laces_6",
+      "laces_7",
     ],
-    shoelace: [
-      "tripo_part_3",
-      "tripo_part_8",
-      "tripo_part_9",
-      "tripo_part_10",
-      "tripo_part_11",
-      "tripo_part_12",
-      "tripo_part_13",
-    ],
-    sole: ["tripo_part_7"],
-    tongue: ["tripo_part_new_0"],
-    eyestays: ["tripo_part_0"],
-    eyestay: ["tripo_part_0"],
-    heelTab: ["tripo_part_new_4"],
   },
 
   // SIENA (/models/2.glb) - 19 isolated mesh nodes
   siena: {
-    vamp: ["tripo_part_6"],
-    toeCap: ["tripo_part_2"],
-    laces: ["tripo_part_5"],
-    quarter: ["tripo_part_new_1", "tripo_part_new_2", "tripo_part_9"],
-    quarterOverlays: ["tripo_part_7", "tripo_part_10"],
-    collar: ["tripo_part_new_0"],
-    mudguard: ["tripo_part_0"],
+    vamp: ["vamp"],
+    toeCap: ["toeCap"],
+    laces: ["laces"],
+    quarter: ["quarter_1", "quarter_2", "quarter_3"],
+    quarterOverlays: ["quarterOverlays_1", "quarterOverlays_2"],
+    collar: ["collar"],
+    mudguard: ["mudguard"],
   },
 
   // MILANO (/models/3.glb)
   milano: {
     foxing: ["tripo_node_c8e1baca-226b-46be-9c2f-45fe1cc65a00"],
-    quarter: ["tripo_part_4", "tripo_part_9","tripo_part_15", "tripo_part_16", "tripo_part_17"],
+    quarter: ["tripo_part_4", "tripo_part_9", "tripo_part_15", "tripo_part_16", "tripo_part_17"],
     collar: ["tripo_part_6", "tripo_part_3"],
     quarterOverlays: ["tripo_part_10"],
     saddle: ["tripo_part_new_0"],
@@ -319,39 +335,49 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
     laces: ["tripo_part_3"],
     heelCounter: ["tripo_part_5"]
   },
+  aqua: {
+    vamp: ["tripo_part_new_2"],
+    overlay: ["tripo_part_9"],
+    quarter: ["tripo_part_0"],
+    quarterOverlay: ["tripo_part_new_3"],
+    quarterPanel: ["tripo_part_new_1", "tripo_part_12"],
+    collar: ["tripo_part_new_4"],
+    laces: ["tripo_part_6"],
+  },
 };
 
 // Aliases for shoe catalog IDs
 SHOE_MODEL_MESHES["shoe-2"] = SHOE_MODEL_MESHES.siena;
 SHOE_MODEL_MESHES["shoe-3"] = SHOE_MODEL_MESHES.milano;
 SHOE_MODEL_MESHES["shoe-4"] = SHOE_MODEL_MESHES.verona;
+SHOE_MODEL_MESHES["shoe-5"] = SHOE_MODEL_MESHES.aqua;
 
 // =========================================================================
 // 3. Model Configuration Schema (Active Editable Parts per Model)
 // =========================================================================
 export const shoeConfigs: Record<string, string[]> = {
   palermo: [
-    "front",
+    "vamp",
     "toeCap",
     "collar",
     "foxing",
     "quarter",
     "quarterOverlays",
     "laces",
-    "sole",
-    "tongue",
     "eyestays",
     "heelTab",
   ],
   milano: ["quarter", "collar", "quarterOverlays", "quarterOverlays", "saddle", "toeCap", "toeBox", "laces"],
-  siena: ["vamp", "toeCap", "laces", "quarter","quarterOverlays", "collar", "mudguard"],
+  siena: ["vamp", "toeCap", "laces", "quarter", "quarterOverlays", "collar", "mudguard"],
   verona: ["shoeEyestay", "toeCap", "backStay", "quarter", "quarterOverlays", "tongue", "laces", "heelCounter"],
+  aqua: ["vamp", "overlay", "quarter", "quarterOverlay", "quarterPanel", "collar", "laces"],
 };
 
 // Aliases for product catalog IDs
 shoeConfigs["shoe-2"] = shoeConfigs.siena;
 shoeConfigs["shoe-3"] = shoeConfigs.milano;
 shoeConfigs["shoe-4"] = shoeConfigs.verona;
+shoeConfigs["shoe-5"] = shoeConfigs.aqua;
 
 /**
  * Returns the dynamic list of editable parts strictly configured for the given model ID,
@@ -432,6 +458,13 @@ export const VERONA_SHOE: ShoeCatalogItem = {
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("verona"),
 };
+export const AQUA_SHOE: ShoeCatalogItem = {
+  id: "shoe-5",
+  name: "AQUA",
+  modelUrl: "/models/5.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  parts: getModelParts("aqua"),
+};
 
 // PALERMO is the active default model
 export const DEFAULT_SHOE: ShoeCatalogItem = PALERMO_SHOE;
@@ -441,6 +474,7 @@ export const SHOE_CATALOG: ShoeCatalogItem[] = [
   SIENA_SHOE,
   MILANO_SHOE,
   VERONA_SHOE,
+  AQUA_SHOE,
 ];
 
 export function getShoeConfigById(id: string): ShoeCatalogItem {

@@ -27,21 +27,9 @@ export default function ProductList({
           <span className="text-[14px] font-bold tracking-[0.24em] uppercase text-[#1A1A1A]">
             FEETF1RST
           </span>
-          <nav className="hidden md:flex items-center gap-6 text-[10.5px] tracking-[0.16em] uppercase text-[#777777]">
-            <span className="text-[#1A1A1A] font-semibold cursor-pointer">COLLECTIONS</span>
-            <span className="hover:text-[#1A1A1A] transition-colors cursor-pointer">BESPOKE 3D</span>
-            <span className="hover:text-[#1A1A1A] transition-colors cursor-pointer">LEATHERS</span>
-            <span className="hover:text-[#1A1A1A] transition-colors cursor-pointer">ATELIER</span>
-          </nav>
         </div>
 
         <div className="flex items-center gap-5 text-[#2B2B2B]">
-          <button
-            aria-label="User profile"
-            className="hover:opacity-60 transition-opacity cursor-pointer p-1"
-          >
-            <User size={19} strokeWidth={1.25} />
-          </button>
           <button
             aria-label="Shopping bag"
             className="hover:opacity-60 transition-opacity cursor-pointer p-1 relative"
