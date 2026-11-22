@@ -270,13 +270,13 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
 
   // SIENA (/models/2.glb) - 19 isolated mesh nodes
   siena: {
-    vamp: ["tripo_part_6"],
-    toeCap: ["tripo_part_2"],
-    laces: ["tripo_part_5"],
-    quarter: ["tripo_part_new_1", "tripo_part_new_2", "tripo_part_9"],
-    quarterOverlays: ["tripo_part_7", "tripo_part_10"],
-    collar: ["tripo_part_new_0"],
-    mudguard: ["tripo_part_0"],
+    vamp: ["vamp"],
+    toeCap: ["toeCap"],
+    laces: ["laces"],
+    quarter: ["quarter_1", "quarter_2", "quarter_3"],
+    quarterOverlays: ["quarterOverlays_1", "quarterOverlays_2"],
+    collar: ["collar"],
+    mudguard: ["mudguard"],
   },
 
   // MILANO (/models/3.glb)
