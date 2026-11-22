@@ -310,13 +310,14 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
 
   // VERONA (/models/4.1.glb)
   verona: {
-    vamp: ["node_0"],
-    front: ["node_0"],
-    toeCap: ["node_0"],
-    toe: ["node_0"],
-    foxing: ["node_0"],
-    quarterOverlays: ["node_0"],
-    quarter_overlay: ["node_0"],
+    shoeEyestay: ["tripo_part_13"],
+    toeCap: ["tripo_part_8"],
+    backStay: ["tripo_part_15"],
+    quarter: ["tripo_part_6", "tripo_part_14"],
+    quarterOverlays: ["tripo_part_new_0", "tripo_part_new_1"],
+    tongue: ["tripo_part_9"],
+    laces: ["tripo_part_3"],
+    heelCounter: ["tripo_part_5"]
   },
 };
 
@@ -344,7 +345,7 @@ export const shoeConfigs: Record<string, string[]> = {
   ],
   milano: ["quarter", "collar", "quarterOverlays", "quarterOverlays", "saddle", "toeCap", "toeBox", "laces"],
   siena: ["vamp", "toeCap", "laces", "quarter","quarterOverlays", "collar", "mudguard"],
-  verona: ["vamp", "toeCap", "foxing", "quarterOverlays"],
+  verona: ["shoeEyestay", "toeCap", "backStay", "quarter", "quarterOverlays", "tongue", "laces", "heelCounter"],
 };
 
 // Aliases for product catalog IDs
