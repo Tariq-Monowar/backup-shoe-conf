@@ -62,10 +62,11 @@ export default function MaterialPreviewCard({
           <div
             className="w-full h-full transition-transform duration-300 ease-out"
             style={{
-              backgroundColor: displaySwatch.swatchHex?.slice(0, 7) || "#222222",
+              backgroundColor: (hasColorTint ? appliedColorHex : displaySwatch.swatchHex?.slice(0, 7)) || "#222222",
               backgroundImage: displaySwatch.textureUrl ? `url(${displaySwatch.textureUrl})` : undefined,
               backgroundSize: "140%",
               backgroundPosition: "center",
+              backgroundBlendMode: "multiply",
             }}
           />
 
