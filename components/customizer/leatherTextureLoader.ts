@@ -39,7 +39,9 @@ function enforceLRUCache<T extends THREE.Texture>(cache: Map<string, T>, maxItem
 export function getGrayscaleLeatherTexture(
   config: LeatherTypeConfig
 ): THREE.CanvasTexture | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || !config.textureUrl || config.textureUrl.trim() === "") {
+    return null;
+  }
 
   const cacheKey = config.textureUrl;
   if (grayscaleTextureCache.has(cacheKey)) {
@@ -142,7 +144,9 @@ export function getGrayscaleLeatherTexture(
 export function getOriginalLeatherTexture(
   config: LeatherTypeConfig
 ): THREE.Texture | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || !config.textureUrl || config.textureUrl.trim() === "") {
+    return null;
+  }
 
   const cacheKey = config.textureUrl;
   if (originalTextureCache.has(cacheKey)) {

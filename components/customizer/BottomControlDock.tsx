@@ -15,6 +15,7 @@ interface BottomControlDockProps {
   customizerState: Record<string, { materialId: string; colorHex: string }>;
   onSelectMaterial: (partId: string, materialId: string) => void;
   onSelectColor: (partId: string, colorHex: string) => void;
+  onHoverMaterial?: (materialId: string | null) => void;
 }
 
 // Custom Silhouette SVG highlighting a specific shoe part in crisp white
@@ -131,6 +132,7 @@ export default function BottomControlDock({
   customizerState,
   onSelectMaterial,
   onSelectColor,
+  onHoverMaterial,
 }: BottomControlDockProps) {
   const currentPart =
     parts.find((p) => p.id === activePartId) || parts[0] || {
@@ -169,9 +171,9 @@ export default function BottomControlDock({
                 }`}
               >
                 {/* Silhouette Icon with highlighted part */}
-                <div className="w-[48px] h-[30px] flex items-center justify-center mb-1">
-                  {/* <ShoePartSilhouette partId={part.id} isActive={isActive} /> */}
-                </div>
+                {/* <div className="w-[48px] h-[30px] flex items-center justify-center mb-1">
+                  <ShoePartSilhouette partId={part.id} isActive={isActive} />
+                </div> */}
 
                 {/* Tiny uppercase tracking-wider label (9px–10px, bold) */}
                 <span
@@ -206,6 +208,8 @@ export default function BottomControlDock({
                   <button
                     key={mat.id}
                     onClick={() => onSelectMaterial(currentPart.id, mat.id)}
+                    onMouseEnter={() => onHoverMaterial?.(mat.id)}
+                    onMouseLeave={() => onHoverMaterial?.(null)}
                     title={`${mat.name} (${mat.category || "Leather"})`}
                     className={`w-[36px] h-[36px] rounded-[7px] cursor-pointer transition-all shrink-0 p-[2px] ${
                       isSelected
