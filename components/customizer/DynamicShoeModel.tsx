@@ -9,6 +9,7 @@ import {
   MATERIAL_REGISTRY,
 } from "@/data/customizerConfig";
 import {
+  getLeatherTexture,
   getGrayscaleLeatherTexture,
   getOriginalLeatherTexture,
   preloadInitialLeather,
@@ -218,20 +219,27 @@ function GLTFModelRenderer({
               const isColorOnly =
                 !matchingLeather.textureUrl || matchingLeather.textureUrl.trim() === "";
 
-              // When leather is selected directly without custom color:
-              // - If it's a textured leather, use original authentic texture!
-              // - If it's a color-only material (e.g. Timberland), use null texture and swatchHex as color!
-              // When a color is selected from the palette:
-              // - Use desaturated luminance map if texture exists, or null if color-only, and apply target hex!
+              // Determine target color:
+              // - If user explicitly selected a palette color: use config.colorHex!
+              // - If isDirectTexture: use matchingLeather.swatchHex (the authentic color of this leather item)
+              const hasExplicitCustomColor =
+                !isDirectTexture &&
+                Boolean(config.colorHex && config.colorHex !== "model" && config.colorHex !== "original");
+
+              const targetColor = hasExplicitCustomColor
+                ? config.colorHex
+                : (matchingLeather.swatchHex || "#FFFFFF");
+
+              // For textured leathers, use the authentic leather texture
               const texture = isColorOnly
                 ? null
-                : (isDirectTexture
-                    ? getOriginalLeatherTexture(matchingLeather)
-                    : getGrayscaleLeatherTexture(matchingLeather));
+                : getLeatherTexture(matchingLeather, () => {
+                    if (mesh.material) {
+                      (mesh.material as THREE.Material).needsUpdate = true;
+                    }
+                  });
 
-              const targetColor = isColorOnly
-                ? (isDirectTexture ? (matchingLeather.swatchHex || "#C69C52") : config.colorHex)
-                : (isDirectTexture ? "#FFFFFF" : config.colorHex);
+              const effectiveBumpScale = matchingLeather.bumpScale || 0.05;
 
               if (
                 mesh.material instanceof THREE.MeshStandardMaterial &&
@@ -239,7 +247,7 @@ function GLTFModelRenderer({
               ) {
                 mesh.material.map = texture;
                 mesh.material.bumpMap = texture;
-                mesh.material.bumpScale = matchingLeather.bumpScale;
+                mesh.material.bumpScale = effectiveBumpScale;
                 mesh.material.color.set(targetColor);
                 mesh.material.roughness = matchingLeather.roughness;
                 mesh.material.metalness = matchingLeather.metalness ?? 0.0;
@@ -251,7 +259,7 @@ function GLTFModelRenderer({
                 const customMat = new THREE.MeshStandardMaterial({
                   map: texture || undefined,
                   bumpMap: texture || undefined,
-                  bumpScale: matchingLeather.bumpScale,
+                  bumpScale: effectiveBumpScale,
                   color: new THREE.Color(targetColor),
                   roughness: matchingLeather.roughness,
                   metalness: matchingLeather.metalness ?? 0.0,

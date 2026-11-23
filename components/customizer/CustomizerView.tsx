@@ -90,20 +90,13 @@ export default function CustomizerView({
   }, [activeParts]);
 
   const handleSelectMaterial = (partId: string, materialId: string) => {
-    setCustomizerState((prev) => {
-      const current = prev[partId];
-      // If user has already chosen a color, keep that color over the new material;
-      // otherwise, set to "original" so the authentic texture shows immediately!
-      const colorHex =
-        current && current.colorHex !== "model" ? current.colorHex : "original";
-      return {
-        ...prev,
-        [partId]: {
-          materialId,
-          colorHex,
-        },
-      };
-    });
+    setCustomizerState((prev) => ({
+      ...prev,
+      [partId]: {
+        materialId,
+        colorHex: "original", // Resets to the authentic texture & color of this selected leather
+      },
+    }));
   };
 
   const handleSelectColor = (partId: string, colorHex: string) => {
