@@ -7,8 +7,10 @@ import {
   DEFAULT_SHOE,
   ShoeCatalogItem,
   getModelParts,
+  LEATHER_TYPES,
 } from "@/data/customizerConfig";
 import BottomControlDock from "./BottomControlDock";
+// import MaterialPreviewCard from "./MaterialPreviewCard";
 
 // Dynamically import Three.js Canvas to prevent SSR hydration mismatch
 const CustomizerCanvas = dynamic(() => import("./CustomizerCanvas"), {
@@ -114,6 +116,35 @@ export default function CustomizerView({
     }));
   };
 
+  // Currently hovered material swatch (for top-right live preview inspection)
+  const [hoveredMaterialId, setHoveredMaterialId] = useState<string | null>(null);
+
+  // Active part and its currently applied material/color
+  const currentPart = useMemo(
+    () => activeParts.find((p) => p.id === activePartId) || activeParts[0],
+    [activeParts, activePartId]
+  );
+
+  const currentPartState = customizerState[currentPart?.id] || {
+    materialId: currentPart?.defaultMaterialId || "rosso",
+    colorHex: currentPart?.defaultColorHex || "model",
+  };
+
+  const activeSwatch = useMemo(
+    () =>
+      LEATHER_TYPES.find((m) => m.id === currentPartState.materialId) ||
+      LEATHER_TYPES[0],
+    [currentPartState.materialId]
+  );
+
+  const hoveredSwatch = useMemo(
+    () =>
+      hoveredMaterialId
+        ? LEATHER_TYPES.find((m) => m.id === hoveredMaterialId) || null
+        : null,
+    [hoveredMaterialId]
+  );
+
   return (
     <div className="fixed inset-0 z-50 h-screen w-screen overflow-hidden flex flex-col bg-[#F3F3F3] select-none">
       {/* Subtle top-left close/back button to return to the PDP */}
@@ -130,6 +161,14 @@ export default function CustomizerView({
           TOP 3D STAGE (flex-1): Clean studio light-gray (#F3F3F3)
          ========================================================================= */}
       <main className="flex-1 w-full relative overflow-hidden bg-[#F3F3F3]">
+        {/* Floating Top-Right Material & Texture Preview Card */}
+        {/* <MaterialPreviewCard
+          partName={currentPart?.name || "VAMP"}
+          activeSwatch={activeSwatch}
+          hoveredSwatch={hoveredSwatch}
+          appliedColorHex={currentPartState.colorHex}
+        /> */}
+
         <CustomizerCanvas
           shoeConfig={dynamicShoeConfig}
           customizerState={customizerState}
@@ -148,6 +187,7 @@ export default function CustomizerView({
         customizerState={customizerState}
         onSelectMaterial={handleSelectMaterial}
         onSelectColor={handleSelectColor}
+        onHoverMaterial={setHoveredMaterialId}
       />
     </div>
   );
