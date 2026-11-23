@@ -348,7 +348,7 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
   aqua: {
     vamp: ["tripo_part_new_2"],
     overlay: ["tripo_part_9"],
-    quarter: ["tripo_part_0"],
+    quarter: ["tripo_part_0", "tripo_part_new_0", "tripo_part_15"],
     quarterOverlay: ["tripo_part_new_3"],
     quarterPanel: ["tripo_part_new_1", "tripo_part_12"],
     collar: ["tripo_part_new_4"],
