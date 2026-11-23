@@ -215,13 +215,23 @@ function GLTFModelRenderer({
               LEATHER_TYPES[0];
 
             if (matchingLeather) {
-              // When leather is selected directly without custom color, use original authentic texture!
-              // When a color is selected, use desaturated luminance map so target color applies cleanly!
-              const texture = isDirectTexture
-                ? getOriginalLeatherTexture(matchingLeather)
-                : getGrayscaleLeatherTexture(matchingLeather);
+              const isColorOnly =
+                !matchingLeather.textureUrl || matchingLeather.textureUrl.trim() === "";
 
-              const targetColor = isDirectTexture ? "#FFFFFF" : config.colorHex;
+              // When leather is selected directly without custom color:
+              // - If it's a textured leather, use original authentic texture!
+              // - If it's a color-only material (e.g. Timberland), use null texture and swatchHex as color!
+              // When a color is selected from the palette:
+              // - Use desaturated luminance map if texture exists, or null if color-only, and apply target hex!
+              const texture = isColorOnly
+                ? null
+                : (isDirectTexture
+                    ? getOriginalLeatherTexture(matchingLeather)
+                    : getGrayscaleLeatherTexture(matchingLeather));
+
+              const targetColor = isColorOnly
+                ? (isDirectTexture ? (matchingLeather.swatchHex || "#C69C52") : config.colorHex)
+                : (isDirectTexture ? "#FFFFFF" : config.colorHex);
 
               if (
                 mesh.material instanceof THREE.MeshStandardMaterial &&

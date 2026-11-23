@@ -84,6 +84,16 @@ export const LEATHER_TYPES: LeatherTypeConfig[] = [
     metalness: 0.0,
     repeat: [4, 4],
   },
+  {
+    id: "timberland",
+    name: "Timberland",
+    category: "Nubuck Leather",
+    textureUrl: "",
+    swatchHex: "#C69C52", // rgb(198, 156, 82) - pure texture color, no image
+    roughness: 0.88,
+    bumpScale: 0.0,
+    metalness: 0.0,
+  },
 ];
 
 // Scalable Dynamic Color Swatches Configuration (Exact 1:1 match with reference toolbar)
@@ -153,7 +163,7 @@ export const MATERIAL_REGISTRY: Record<string, MaterialOption> = Object.fromEntr
       id: l.id,
       name: l.name,
       type: "suede" as const,
-      previewCss: `url(${l.textureUrl})`,
+      previewCss: l.textureUrl ? `url(${l.textureUrl})` : (l.swatchHex || "#C69C52"),
       roughness: l.roughness,
       metalness: l.metalness ?? 0.0,
       normalScale: 1.0,
