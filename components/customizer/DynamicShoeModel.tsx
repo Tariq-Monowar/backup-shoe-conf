@@ -23,12 +23,13 @@ interface DynamicShoeModelProps {
   onSelectPart: (partId: string) => void;
 }
 
-// Strict matching helper to ensure tripo_part_1 doesn't false-match tripo_part_10..14
+// Strict matching helper supporting professional 'shoe_' / 'mesh_' prefixes while transparently mapping underlying GLB nodes (including 'tripo_')
 function isMeshPartMatch(meshName: string, pattern: string): boolean {
-  const normMesh = meshName.toLowerCase().trim();
-  const normPat = pattern.toLowerCase().trim();
+  // Normalize both by mapping tripo_ -> shoe_
+  const normMesh = meshName.toLowerCase().trim().replace(/^tripo_/, "shoe_");
+  const normPat = pattern.toLowerCase().trim().replace(/^tripo_/, "shoe_");
   if (normMesh === normPat) return true;
-  if (normPat.startsWith("tripo_")) {
+  if (normPat.startsWith("shoe_")) {
     return (
       normMesh === normPat ||
       normMesh.startsWith(normPat + ".") ||
@@ -87,11 +88,20 @@ function GLTFModelRenderer({
         const mesh = child as THREE.Mesh;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+
+        // Anonymize internal generator mesh names so DevTools inspection displays clean, professional component names
+        if (mesh.name && mesh.name.toLowerCase().startsWith("tripo_")) {
+          mesh.name = mesh.name.replace(/^tripo_/i, "shoe_");
+        }
+
         // Deep clone original material and store in userData so model color/textures can be restored anytime
         const originalMat = Array.isArray(mesh.material)
           ? mesh.material[0]
           : mesh.material;
         if (originalMat) {
+          if (originalMat.name && originalMat.name.toLowerCase().includes("tripo_")) {
+            originalMat.name = originalMat.name.replace(/tripo_/gi, "shoe_");
+          }
           const savedMat = originalMat.clone();
           savedMat.userData = { isOriginal: true };
           mesh.userData.originalMaterial = savedMat;
@@ -239,14 +249,14 @@ function GLTFModelRenderer({
                     }
                   });
 
-              const effectiveBumpScale = matchingLeather.bumpScale || 0.05;
+              const effectiveBumpScale = isColorOnly ? 0 : (matchingLeather.bumpScale || 0.05);
 
               if (
                 mesh.material instanceof THREE.MeshStandardMaterial &&
                 currentMat?.userData?.isCustom
               ) {
-                mesh.material.map = texture;
-                mesh.material.bumpMap = texture;
+                mesh.material.map = texture || null;
+                mesh.material.bumpMap = texture || null;
                 mesh.material.bumpScale = effectiveBumpScale;
                 mesh.material.color.set(targetColor);
                 mesh.material.roughness = matchingLeather.roughness;
