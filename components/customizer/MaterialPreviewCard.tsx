@@ -16,14 +16,44 @@ interface MaterialPreviewCardProps {
  * <= 0.72: "Natural Grain"
  *  > 0.72: "Matte / Suede"
  */
-function getSurfaceFinish(roughness: number): { label: string; badgeClasses: string } {
-  if (roughness <= 0.45) {
+function getSurfaceFinish(
+  roughness: number,
+  category?: string,
+  swatchId?: string
+): { label: string; badgeClasses: string } {
+  if (category === "Nappa (Weiches Glattleder)") {
+    if (swatchId === "nappa-gold" || swatchId === "nappa-silver") {
+      return {
+        label: "Metallic Satin Sheen",
+        badgeClasses: "bg-amber-500/10 text-amber-950 border-amber-500/25",
+      };
+    }
+    return {
+      label: "Soft Supple Satin",
+      badgeClasses: "bg-amber-500/10 text-amber-950 border-amber-500/25",
+    };
+  }
+
+  if (category === "Kalbleder Vitello") {
+    return {
+      label: "Subtle Calf Grain",
+      badgeClasses: "bg-indigo-500/10 text-indigo-950 border-indigo-500/25",
+    };
+  }
+
+  if (roughness <= 0.42) {
     return {
       label: "Glossy Finish",
       badgeClasses: "bg-amber-500/10 text-amber-900 border-amber-500/20",
     };
   }
-  if (roughness <= 0.72) {
+  if (roughness <= 0.52) {
+    return {
+      label: "Supple Natural Sheen",
+      badgeClasses: "bg-indigo-500/10 text-indigo-950 border-indigo-500/25",
+    };
+  }
+  if (roughness <= 0.75) {
     return {
       label: "Natural Grain",
       badgeClasses: "bg-emerald-500/10 text-emerald-900 border-emerald-500/20",
@@ -43,7 +73,11 @@ export default function MaterialPreviewCard({
 }: MaterialPreviewCardProps) {
   const displaySwatch = hoveredSwatch || activeSwatch;
   const isHovered = Boolean(hoveredSwatch && hoveredSwatch.id !== activeSwatch.id);
-  const finish = getSurfaceFinish(displaySwatch.roughness ?? 0.9);
+  const finish = getSurfaceFinish(
+    displaySwatch.roughness ?? 0.9,
+    displaySwatch.category,
+    displaySwatch.id
+  );
 
   const hasColorTint =
     !isHovered &&

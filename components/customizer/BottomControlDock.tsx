@@ -247,9 +247,9 @@ export default function BottomControlDock({
                 }`}
               >
                 {/* Silhouette Icon with highlighted part */}
-                <div className="w-[48px] h-[30px] flex items-center justify-center mb-1">
+                {/* <div className="w-[48px] h-[30px] flex items-center justify-center mb-1">
                   <ShoePartSilhouette partId={part.id} isActive={isActive} />
-                </div>
+                </div> */}
 
                 {/* Tiny uppercase tracking-wider label */}
                 <span
@@ -393,15 +393,22 @@ export default function BottomControlDock({
                     }`}
                   >
                     <div
-                      className="w-[34px] h-[34px] rounded-[7px] overflow-hidden shrink-0 border border-[#DDDDDD]"
+                      className="w-[34px] h-[34px] rounded-[7px] overflow-hidden shrink-0 border border-[#DDDDDD] relative"
                       style={{
                         backgroundColor: mat.swatchHex,
                         backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
-                        backgroundSize: "cover",
+                        backgroundSize:
+                          mat.category === "Kalbleder Vitello"
+                            ? "75px"
+                            : mat.category === "Nappa (Weiches Glattleder)"
+                            ? "65px"
+                            : "cover",
                         backgroundPosition: "center",
                         backgroundBlendMode: "multiply",
                       }}
-                    />
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-white/10 to-black/15 pointer-events-none" />
+                    </div>
                     <div className="flex flex-col text-left pr-1">
                       <span className="text-[11.5px] font-bold text-[#1A1A1A] leading-tight truncate max-w-[130px]">
                         {mat.name}
@@ -513,15 +520,22 @@ export default function BottomControlDock({
                     }`}
                   >
                     <div
-                      className="w-full h-full rounded-[6px] overflow-hidden"
+                      className="w-full h-full rounded-[6px] overflow-hidden relative"
                       style={{
                         backgroundColor: mat.swatchHex,
                         backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
-                        backgroundSize: "cover",
+                        backgroundSize:
+                          mat.category === "Kalbleder Vitello"
+                            ? "75px"
+                            : mat.category === "Nappa (Weiches Glattleder)"
+                            ? "65px"
+                            : "cover",
                         backgroundPosition: "center",
                         backgroundBlendMode: "multiply",
                       }}
-                    />
+                    >
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-white/10 to-black/15 pointer-events-none" />
+                    </div>
                   </button>
                 );
               })}
@@ -669,19 +683,24 @@ export default function BottomControlDock({
                           : "border-[#E5E5E5] hover:border-[#BBBBBB]"
                       }`}
                     >
-                      {/* Swatch Image / Texture Preview */}
+                      {/* Swatch Image / Texture Preview with natural supple sheen */}
                       <div
                         className="relative h-20 sm:h-24 w-full overflow-hidden"
                         style={{
                           backgroundColor: mat.swatchHex,
                           backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
-                          backgroundSize: "cover",
+                          backgroundSize:
+                            mat.category === "Kalbleder Vitello"
+                              ? "120px"
+                              : mat.category === "Nappa (Weiches Glattleder)"
+                              ? "85px"
+                              : "cover",
                           backgroundPosition: "center",
                           backgroundBlendMode: "multiply",
                         }}
                       >
-                        {/* Lighting depth gradient overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-white/10 pointer-events-none" />
+                        {/* Lighting depth gradient overlay with natural supple sheen */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-white/10 to-black/15 pointer-events-none" />
 
                         {isSelected && (
                           <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#111111] text-[#FFFFFF] flex items-center justify-center shadow">
