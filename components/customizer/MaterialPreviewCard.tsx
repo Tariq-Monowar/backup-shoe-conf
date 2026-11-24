@@ -100,6 +100,11 @@ export default function MaterialPreviewCard({
           {/* Material Name */}
           <h4 className="text-[13.5px] font-bold text-[#1A1A1A] tracking-tight truncate leading-tight mt-0.5">
             {displaySwatch.name}
+            {displaySwatch.subtitle && displaySwatch.subtitle !== displaySwatch.name && (
+              <span className="text-[11.5px] font-normal text-[#777777] ml-1.5">
+                ({displaySwatch.subtitle})
+              </span>
+            )}
           </h4>
 
           {/* Category */}

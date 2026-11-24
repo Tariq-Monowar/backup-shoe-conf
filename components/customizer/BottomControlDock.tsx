@@ -16,8 +16,6 @@ import {
   ShoePartConfig,
   LEATHER_TYPES,
   COLOR_SWATCHES,
-  LeatherTypeConfig,
-  ColorSwatchConfig,
 } from "@/data/customizerConfig";
 
 interface BottomControlDockProps {
@@ -137,19 +135,15 @@ function ShoePartSilhouette({
   );
 }
 
-// Categories list for quick filtering
+// Exact 6 categories + Alle matching Digitale Farbkarte
 const LEATHER_CATEGORIES = [
-  { id: "all", label: "All Leathers" },
-  { id: "Calfskin Vitello", label: "Calfskin Vitello" },
-  { id: "Soft Velour", label: "Soft Velour" },
-  { id: "Nubuck Leather", label: "Nubuck" },
-  { id: "Nappa", label: "Nappa" },
-  { id: "Deerskin", label: "Deerskin" },
-  { id: "Python", label: "Python" },
-  { id: "Crocodile", label: "Crocodile" },
-  { id: "Performance", label: "Performance" },
-  { id: "Mesh", label: "Mesh Fabrics" },
-  { id: "Softtouch", label: "Softtouch" },
+  { id: "all", label: "Alle", count: 58 },
+  { id: "Kalbleder Vitello", label: "Kalbleder Vitello", count: 12 },
+  { id: "Nappa (Weiches Glattleder)", label: "Nappa (Weiches Glattleder)", count: 7 },
+  { id: "Softvelour Leder", label: "Softvelour Leder", count: 12 },
+  { id: "Nubukleder", label: "Nubukleder", count: 6 },
+  { id: "Hirschleder", label: "Hirschleder", count: 4 },
+  { id: "Sonstige", label: "Sonstige", count: 17 },
 ];
 
 export default function BottomControlDock({
@@ -174,16 +168,15 @@ export default function BottomControlDock({
     colorHex: currentPart.defaultColorHex,
   };
 
-  const materialList = LEATHER_TYPES;
-  const colorList = COLOR_SWATCHES;
+  const materialList = LEATHER_TYPES; // 58 items
+  const colorList = COLOR_SWATCHES;   // authentic solid colors
 
   // View state: 'split' | 'leathers' | 'colors'
-  const [viewMode, setViewMode] = useState<"split" | "leathers" | "colors">("split");
-  // Category filter for leathers
+  const [viewMode, setViewMode] = useState<"split" | "leathers" | "colors">("leathers");
+  // Category filter
   const [activeCategory, setActiveCategory] = useState<string>("all");
-  // Grid modal state
+  // Digitale Farbkarte modal state
   const [isGridModalOpen, setIsGridModalOpen] = useState(false);
-  const [gridTab, setGridTab] = useState<"leathers" | "colors">("leathers");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Refs for smooth scroll navigation
@@ -211,37 +204,28 @@ export default function BottomControlDock({
   const filteredMaterials = useMemo(() => {
     if (activeCategory === "all") return materialList;
     return materialList.filter(
-      (m) =>
-        m.category?.toLowerCase() === activeCategory.toLowerCase() ||
-        (activeCategory === "Python" && m.category === "Python") ||
-        (activeCategory === "Crocodile" && m.category === "Crocodile")
+      (m) => m.category.toLowerCase() === activeCategory.toLowerCase()
     );
   }, [materialList, activeCategory]);
 
-  // Filtered list for Grid Modal
+  // Filtered list for Digitale Farbkarte Modal
   const modalMaterials = useMemo(() => {
     let list = materialList;
     if (activeCategory !== "all") {
-      list = list.filter((m) => m.category?.toLowerCase() === activeCategory.toLowerCase());
+      list = list.filter((m) => m.category.toLowerCase() === activeCategory.toLowerCase());
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       list = list.filter(
         (m) =>
           m.name.toLowerCase().includes(q) ||
-          (m.category && m.category.toLowerCase().includes(q))
+          (m.subtitle && m.subtitle.toLowerCase().includes(q)) ||
+          m.category.toLowerCase().includes(q) ||
+          m.swatchHex.toLowerCase().includes(q)
       );
     }
     return list;
   }, [materialList, activeCategory, searchQuery]);
-
-  const modalColors = useMemo(() => {
-    if (!searchQuery.trim()) return colorList;
-    const q = searchQuery.toLowerCase();
-    return colorList.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.hex.toLowerCase().includes(q)
-    );
-  }, [colorList, searchQuery]);
 
   return (
     <footer className="w-full flex flex-col border-t border-[#DCDCDC] z-20 select-none shadow-[0_-2px_12px_rgba(0,0,0,0.06)] bg-[#ECECEC]">
@@ -263,9 +247,9 @@ export default function BottomControlDock({
                 }`}
               >
                 {/* Silhouette Icon with highlighted part */}
-                {/* <div className="w-[48px] h-[30px] flex items-center justify-center mb-1">
+                <div className="w-[48px] h-[30px] flex items-center justify-center mb-1">
                   <ShoePartSilhouette partId={part.id} isActive={isActive} />
-                </div> */}
+                </div>
 
                 {/* Tiny uppercase tracking-wider label */}
                 <span
@@ -282,38 +266,22 @@ export default function BottomControlDock({
       </div>
 
       {/* =========================================================================
-          ROW 2 TOOLBAR HEADER — Mode Switcher Tabs + "Browse All" Button
+          ROW 2 TOOLBAR HEADER — Mode Switcher Tabs + "Digitale Farbkarte" Button
          ========================================================================= */}
-      <div className="w-full h-[36px] bg-[#E4E4E4] border-b border-[#D8D8D8] px-3 sm:px-6 flex items-center justify-between">
+      <div className="w-full h-[38px] bg-[#E4E4E4] border-b border-[#D8D8D8] px-3 sm:px-6 flex items-center justify-between">
         {/* Left: View Mode Tabs */}
         <div className="flex items-center gap-1 sm:gap-2">
           <button
-            onClick={() => setViewMode("split")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${
-              viewMode === "split"
-                ? "bg-[#FFFFFF] text-[#111111] shadow-sm border border-[#CCCCCC]"
-                : "text-[#666666] hover:text-[#111111] hover:bg-[#ECECEC]"
-            }`}
-            title="Show both Leathers and Colors side-by-side"
-          >
-            <SlidersHorizontal size={13} strokeWidth={2} />
-            <span className="hidden sm:inline">Split View</span>
-            <span className="text-[10px] text-[#888888] font-normal">
-              ({materialList.length}+{colorList.length})
-            </span>
-          </button>
-
-          <button
             onClick={() => setViewMode("leathers")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-semibold transition-all ${
               viewMode === "leathers"
                 ? "bg-[#FFFFFF] text-[#111111] shadow-sm border border-[#CCCCCC]"
                 : "text-[#666666] hover:text-[#111111] hover:bg-[#ECECEC]"
             }`}
-            title="Expand Leathers to full width"
+            title="Materialien & Leder (58)"
           >
             <Layers size={13} strokeWidth={2} />
-            <span>Textures & Leathers</span>
+            <span>Materialien & Leder</span>
             <span className="text-[10px] bg-[#D4D4D4] px-1.5 py-0.2 rounded-full font-bold text-[#333333]">
               {materialList.length}
             </span>
@@ -321,156 +289,51 @@ export default function BottomControlDock({
 
           <button
             onClick={() => setViewMode("colors")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-semibold transition-all ${
               viewMode === "colors"
                 ? "bg-[#FFFFFF] text-[#111111] shadow-sm border border-[#CCCCCC]"
                 : "text-[#666666] hover:text-[#111111] hover:bg-[#ECECEC]"
             }`}
-            title="Expand Colors to full width"
+            title="Farben"
           >
             <Palette size={13} strokeWidth={2} />
-            <span>Solid Colors</span>
+            <span>Farben</span>
             <span className="text-[10px] bg-[#D4D4D4] px-1.5 py-0.2 rounded-full font-bold text-[#333333]">
               {colorList.length}
             </span>
           </button>
+
+          <button
+            onClick={() => setViewMode("split")}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${
+              viewMode === "split"
+                ? "bg-[#FFFFFF] text-[#111111] shadow-sm border border-[#CCCCCC]"
+                : "text-[#666666] hover:text-[#111111] hover:bg-[#ECECEC]"
+            }`}
+            title="Split View"
+          >
+            <SlidersHorizontal size={13} strokeWidth={2} />
+            <span className="hidden sm:inline">Split View</span>
+          </button>
         </div>
 
-        {/* Right: Browse All Grid View Button */}
+        {/* Right: Digitale Farbkarte Button */}
         <button
-          onClick={() => {
-            setGridTab(viewMode === "colors" ? "colors" : "leathers");
-            setIsGridModalOpen(true);
-          }}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-semibold bg-[#FFFFFF] hover:bg-[#F8F8F8] text-[#222222] border border-[#CCCCCC] shadow-sm transition-all active:scale-95"
-          title="Browse all items in full catalog grid"
+          onClick={() => setIsGridModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold bg-[#FFFFFF] hover:bg-[#F8F8F8] text-[#111111] border border-[#CCCCCC] shadow-sm transition-all active:scale-95"
+          title="Digitale Farbkarte öffnen"
         >
           <LayoutGrid size={13} strokeWidth={2} />
-          <span className="font-bold">Browse All Grid</span>
+          <span>Digitale Farbkarte</span>
         </button>
       </div>
 
       {/* =========================================================================
-          ROW 2 CONTENT — Swatch Rails with Scroll Chevrons & Visible Scrollbars
+          ROW 2 CONTENT: FULL-WIDTH MATERIALS VIEW WITH 6 EXACT CATEGORIES
          ========================================================================= */}
-      {viewMode === "split" && (
-        <div className="w-full h-[78px] bg-[#ECECEC] grid grid-cols-2 divide-x divide-[#D0D0D0] px-2 sm:px-6">
-          {/* LEFT GROUP: Leathers with Chevrons and Visible Scrollbar */}
-          <div className="flex items-center gap-1 sm:gap-2 overflow-hidden pr-2 sm:pr-4 relative">
-            {/* Scroll Left Button */}
-            <button
-              onClick={() => scrollTrack(leatherTrackRef, -180)}
-              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
-              title="Scroll Leathers Left"
-            >
-              <ChevronLeft size={16} />
-            </button>
-
-            {/* Scroll Track */}
-            <div
-              ref={leatherTrackRef}
-              onWheel={handleWheelScroll}
-              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2.5 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-track]:bg-[#DFDFDF] [&::-webkit-scrollbar-thumb]:bg-[#A5A5A5] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#666666]"
-            >
-              {materialList.map((mat) => {
-                const isSelected = currentPartState.materialId === mat.id;
-
-                return (
-                  <button
-                    key={mat.id}
-                    onClick={() => onSelectMaterial(currentPart.id, mat.id)}
-                    onMouseEnter={() => onHoverMaterial?.(mat.id)}
-                    onMouseLeave={() => onHoverMaterial?.(null)}
-                    title={`${mat.name} (${mat.category || "Leather"})`}
-                    className={`w-[38px] h-[38px] rounded-[7px] cursor-pointer transition-all shrink-0 p-[2px] ${
-                      isSelected
-                        ? "ring-2 ring-[#111111] ring-offset-2 ring-offset-[#ECECEC]"
-                        : "border border-[#C8C8C8] hover:border-[#888888]"
-                    }`}
-                  >
-                    <div
-                      className="w-full h-full rounded-[5px] overflow-hidden"
-                      style={{
-                        backgroundColor: mat.swatchHex?.slice(0, 7) || "#222222",
-                        backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                        backgroundBlendMode: "multiply",
-                      }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Scroll Right Button */}
-            <button
-              onClick={() => scrollTrack(leatherTrackRef, 180)}
-              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
-              title="Scroll Leathers Right"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-
-          {/* RIGHT GROUP: Colors with Chevrons and Visible Scrollbar */}
-          <div className="flex items-center gap-1 sm:gap-2 overflow-hidden pl-2 sm:pl-4 relative">
-            {/* Scroll Left Button */}
-            <button
-              onClick={() => scrollTrack(colorTrackRef, -180)}
-              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
-              title="Scroll Colors Left"
-            >
-              <ChevronLeft size={16} />
-            </button>
-
-            {/* Scroll Track */}
-            <div
-              ref={colorTrackRef}
-              onWheel={handleWheelScroll}
-              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2.5 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-track]:bg-[#DFDFDF] [&::-webkit-scrollbar-thumb]:bg-[#A5A5A5] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#666666]"
-            >
-              {colorList.map((col) => {
-                const isSelected =
-                  currentPartState.colorHex?.toLowerCase() ===
-                  col.hex.toLowerCase();
-
-                return (
-                  <button
-                    key={col.id}
-                    onClick={() => onSelectColor(currentPart.id, col.hex)}
-                    title={col.name}
-                    className={`w-[34px] h-[34px] rounded-full cursor-pointer transition-all shrink-0 p-[2px] ${
-                      isSelected
-                        ? "ring-2 ring-[#111111] ring-offset-2 ring-offset-[#ECECEC]"
-                        : "border border-[#CECECE] hover:scale-105"
-                    }`}
-                  >
-                    <div
-                      className="w-full h-full rounded-full"
-                      style={{ backgroundColor: col.hex }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Scroll Right Button */}
-            <button
-              onClick={() => scrollTrack(colorTrackRef, 180)}
-              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
-              title="Scroll Colors Right"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* FULL-WIDTH LEATHERS MODE WITH CATEGORY PILLS */}
       {viewMode === "leathers" && (
         <div className="w-full flex flex-col bg-[#ECECEC] px-3 sm:px-6 py-2">
-          {/* Category Filter Pills */}
+          {/* Exact 6 Category Tabs (+ Alle) */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 [&::-webkit-scrollbar]:hidden">
             {LEATHER_CATEGORIES.map((cat) => {
               const isCatActive = activeCategory.toLowerCase() === cat.id.toLowerCase();
@@ -478,24 +341,33 @@ export default function BottomControlDock({
                 <button
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                     isCatActive
-                      ? "bg-[#222222] text-[#FFFFFF]"
+                      ? "bg-[#111111] text-[#FFFFFF]"
                       : "bg-[#DFDFDF] text-[#555555] hover:bg-[#D0D0D0] hover:text-[#222222]"
                   }`}
                 >
-                  {cat.label}
+                  <span>{cat.label}</span>
+                  <span
+                    className={`text-[9.5px] px-1.5 py-0.2 rounded-full ${
+                      isCatActive
+                        ? "bg-[#333333] text-[#FFFFFF]"
+                        : "bg-[#CCCCCC] text-[#444444]"
+                    }`}
+                  >
+                    {cat.count}
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          {/* Full-width Leathers Track with Chevrons */}
+          {/* Full-width Leathers Rail with Scroll Chevrons */}
           <div className="flex items-center gap-2 relative mt-1">
             <button
               onClick={() => scrollTrack(leatherTrackRef, -260)}
               className="w-8 h-8 rounded-full bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] text-[#222222] shadow-sm border border-[#CECECE] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
-              title="Scroll Left"
+              title="Nach links scrollen"
             >
               <ChevronLeft size={18} />
             </button>
@@ -513,17 +385,17 @@ export default function BottomControlDock({
                     onClick={() => onSelectMaterial(currentPart.id, mat.id)}
                     onMouseEnter={() => onHoverMaterial?.(mat.id)}
                     onMouseLeave={() => onHoverMaterial?.(null)}
-                    title={`${mat.name} (${mat.category || "Leather"})`}
-                    className={`group flex items-center gap-2 px-2 py-1.5 rounded-[8px] bg-[#FFFFFF] border transition-all shrink-0 cursor-pointer ${
+                    title={`${mat.name} (${mat.subtitle || mat.category})`}
+                    className={`group flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] border transition-all shrink-0 cursor-pointer ${
                       isSelected
                         ? "border-[#111111] ring-2 ring-[#111111] shadow-sm"
                         : "border-[#D4D4D4] hover:border-[#999999]"
                     }`}
                   >
                     <div
-                      className="w-[30px] h-[30px] rounded-[5px] overflow-hidden shrink-0 border border-[#DDDDDD]"
+                      className="w-[34px] h-[34px] rounded-[7px] overflow-hidden shrink-0 border border-[#DDDDDD]"
                       style={{
-                        backgroundColor: mat.swatchHex?.slice(0, 7) || "#222222",
+                        backgroundColor: mat.swatchHex,
                         backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
                         backgroundSize: "cover",
                         backgroundPosition: "center",
@@ -531,11 +403,11 @@ export default function BottomControlDock({
                       }}
                     />
                     <div className="flex flex-col text-left pr-1">
-                      <span className="text-[11px] font-bold text-[#1A1A1A] leading-tight truncate max-w-[130px]">
-                        {mat.name.replace(/^.*–\s*/, "")}
+                      <span className="text-[11.5px] font-bold text-[#1A1A1A] leading-tight truncate max-w-[130px]">
+                        {mat.name}
                       </span>
                       <span className="text-[9px] text-[#777777] uppercase tracking-wider truncate max-w-[130px]">
-                        {mat.category}
+                        {mat.subtitle || mat.category}
                       </span>
                     </div>
                   </button>
@@ -546,7 +418,7 @@ export default function BottomControlDock({
             <button
               onClick={() => scrollTrack(leatherTrackRef, 260)}
               className="w-8 h-8 rounded-full bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] text-[#222222] shadow-sm border border-[#CECECE] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
-              title="Scroll Right"
+              title="Nach rechts scrollen"
             >
               <ChevronRight size={18} />
             </button>
@@ -606,234 +478,251 @@ export default function BottomControlDock({
         </div>
       )}
 
+      {/* SPLIT VIEW MODE */}
+      {viewMode === "split" && (
+        <div className="w-full h-[78px] bg-[#ECECEC] grid grid-cols-2 divide-x divide-[#D0D0D0] px-2 sm:px-6">
+          {/* Left Track: Leathers */}
+          <div className="flex items-center gap-1 sm:gap-2 overflow-hidden pr-2 sm:pr-4 relative">
+            <button
+              onClick={() => scrollTrack(leatherTrackRef, -180)}
+              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              title="Scroll Left"
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <div
+              ref={leatherTrackRef}
+              onWheel={handleWheelScroll}
+              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2.5 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-track]:bg-[#DFDFDF] [&::-webkit-scrollbar-thumb]:bg-[#A5A5A5] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#666666]"
+            >
+              {materialList.map((mat) => {
+                const isSelected = currentPartState.materialId === mat.id;
+
+                return (
+                  <button
+                    key={mat.id}
+                    onClick={() => onSelectMaterial(currentPart.id, mat.id)}
+                    onMouseEnter={() => onHoverMaterial?.(mat.id)}
+                    onMouseLeave={() => onHoverMaterial?.(null)}
+                    title={`${mat.name} (${mat.subtitle || mat.category})`}
+                    className={`w-[38px] h-[38px] rounded-[8px] cursor-pointer transition-all shrink-0 p-[2px] ${
+                      isSelected
+                        ? "ring-2 ring-[#111111] ring-offset-2 ring-offset-[#ECECEC]"
+                        : "border border-[#C8C8C8] hover:border-[#888888]"
+                    }`}
+                  >
+                    <div
+                      className="w-full h-full rounded-[6px] overflow-hidden"
+                      style={{
+                        backgroundColor: mat.swatchHex,
+                        backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                        backgroundBlendMode: "multiply",
+                      }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => scrollTrack(leatherTrackRef, 180)}
+              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              title="Scroll Right"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+
+          {/* Right Track: Colors */}
+          <div className="flex items-center gap-1 sm:gap-2 overflow-hidden pl-2 sm:pl-4 relative">
+            <button
+              onClick={() => scrollTrack(colorTrackRef, -180)}
+              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              title="Scroll Colors Left"
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <div
+              ref={colorTrackRef}
+              onWheel={handleWheelScroll}
+              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2.5 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-track]:bg-[#DFDFDF] [&::-webkit-scrollbar-thumb]:bg-[#A5A5A5] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#666666]"
+            >
+              {colorList.map((col) => {
+                const isSelected =
+                  currentPartState.colorHex?.toLowerCase() === col.hex.toLowerCase();
+
+                return (
+                  <button
+                    key={col.id}
+                    onClick={() => onSelectColor(currentPart.id, col.hex)}
+                    title={col.name}
+                    className={`w-[34px] h-[34px] rounded-full cursor-pointer transition-all shrink-0 p-[2px] ${
+                      isSelected
+                        ? "ring-2 ring-[#111111] ring-offset-2 ring-offset-[#ECECEC]"
+                        : "border border-[#CECECE] hover:scale-105"
+                    }`}
+                  >
+                    <div
+                      className="w-full h-full rounded-full"
+                      style={{ backgroundColor: col.hex }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => scrollTrack(colorTrackRef, 180)}
+              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              title="Scroll Colors Right"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* =========================================================================
-          BROWSE ALL CATALOG (GRID MODAL)
+          DIGITALE FARBKARTE (1:1 DIALOG MODAL MATCHING SCREENSHOTS)
          ========================================================================= */}
       {isGridModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6 animate-in fade-in duration-200">
-          <div className="bg-[#FFFFFF] rounded-2xl shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden border border-[#DCDCDC]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6 animate-in fade-in duration-200">
+          <div className="bg-[#FFFFFF] rounded-2xl shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden border border-[#DCDCDC]">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-[#E5E5E5] flex items-center justify-between bg-[#F8F8F8]">
+            <div className="px-6 py-4 border-b border-[#EAEAEA] flex items-start justify-between bg-[#FFFFFF]">
               <div>
-                <h3 className="text-lg font-bold text-[#1A1A1A] flex items-center gap-2">
-                  <LayoutGrid size={20} />
-                  <span>Material & Color Catalog</span>
+                <h3 className="text-xl font-bold text-[#1A1A1A] tracking-tight">
+                  Digitale Farbkarte
                 </h3>
-                <p className="text-xs text-[#777777] mt-0.5">
-                  Select a leather texture or color swatch for{" "}
-                  <strong className="text-[#111111] uppercase tracking-wide">
-                    {currentPart.name}
-                  </strong>
+                <p className="text-xs text-[#777777] mt-1">
+                  Suche nach Farbe oder Material – wähle den passenden Farbton aus.
                 </p>
               </div>
 
               <button
                 onClick={() => setIsGridModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#ECECEC] hover:bg-[#E0E0E0] text-[#333333] flex items-center justify-center transition-all"
-                title="Close"
+                className="w-8 h-8 rounded-full hover:bg-[#EEEEEE] text-[#666666] flex items-center justify-center transition-all cursor-pointer"
+                title="Schließen"
               >
-                <X size={18} />
+                <X size={20} />
               </button>
             </div>
 
-            {/* Modal Controls: Tabs & Search */}
-            <div className="p-4 sm:px-6 border-b border-[#EEEEEE] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#FAFAFA]">
-              {/* Tab Switcher */}
-              <div className="flex items-center gap-2 bg-[#EBEBEB] p-1 rounded-xl">
-                <button
-                  onClick={() => setGridTab("leathers")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    gridTab === "leathers"
-                      ? "bg-[#FFFFFF] text-[#111111] shadow-sm"
-                      : "text-[#666666] hover:text-[#111111]"
-                  }`}
-                >
-                  <Layers size={14} />
-                  <span>Textures & Leathers ({materialList.length})</span>
-                </button>
-                <button
-                  onClick={() => setGridTab("colors")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                    gridTab === "colors"
-                      ? "bg-[#FFFFFF] text-[#111111] shadow-sm"
-                      : "text-[#666666] hover:text-[#111111]"
-                  }`}
-                >
-                  <Palette size={14} />
-                  <span>Solid Colors ({colorList.length})</span>
-                </button>
-              </div>
-
-              {/* Search Bar */}
-              <div className="relative min-w-[240px]">
+            {/* Search Bar */}
+            <div className="px-6 pt-4 pb-2 bg-[#FFFFFF]">
+              <div className="relative w-full">
                 <Search
-                  size={15}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#888888]"
+                  size={16}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#888888]"
                 />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={
-                    gridTab === "leathers"
-                      ? "Search leathers (e.g. Timberland, Vitello, Python)..."
-                      : "Search colors (e.g. Gold, Blue, Bianco)..."
-                  }
-                  className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#FFFFFF] border border-[#CCCCCC] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#222222]"
+                  placeholder="Farbe oder Material suchen ... (z. B. Nero, Marrone, Kalbleder)"
+                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-[#FFFFFF] border border-[#E0E0E0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#111111] transition-all"
                 />
               </div>
             </div>
 
-            {/* Category Pills (for Leathers Tab) */}
-            {gridTab === "leathers" && (
-              <div className="px-6 py-2.5 border-b border-[#EEEEEE] flex items-center gap-2 overflow-x-auto bg-[#FFFFFF]">
-                {LEATHER_CATEGORIES.map((cat) => {
-                  const isActive = activeCategory.toLowerCase() === cat.id.toLowerCase();
+            {/* Exact 6 Category Tabs (+ Alle) */}
+            <div className="px-6 py-2.5 border-b border-[#EEEEEE] flex items-center gap-2 overflow-x-auto bg-[#FFFFFF] [&::-webkit-scrollbar]:hidden">
+              {LEATHER_CATEGORIES.map((cat) => {
+                const isActive = activeCategory.toLowerCase() === cat.id.toLowerCase();
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setActiveCategory(cat.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-[#111111] text-[#FFFFFF]"
+                        : "bg-[#F3F3F3] text-[#555555] hover:bg-[#EAEAEA] hover:text-[#111111]"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Modal Body: Grid Items (Matching Screenshots 1:1) */}
+            <div className="flex-1 overflow-y-auto p-6 bg-[#FFFFFF]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                {modalMaterials.map((mat) => {
+                  const isSelected = currentPartState.materialId === mat.id;
                   return (
                     <button
-                      key={cat.id}
-                      onClick={() => setActiveCategory(cat.id)}
-                      className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
-                        isActive
-                          ? "bg-[#111111] text-[#FFFFFF]"
-                          : "bg-[#EFEFEF] text-[#666666] hover:bg-[#E0E0E0] hover:text-[#111111]"
+                      key={mat.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectMaterial(currentPart.id, mat.id);
+                      }}
+                      onMouseEnter={() => onHoverMaterial?.(mat.id)}
+                      onMouseLeave={() => onHoverMaterial?.(null)}
+                      className={`group relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer ${
+                        isSelected
+                          ? "border-[#111111] ring-2 ring-[#111111]"
+                          : "border-[#E5E5E5] hover:border-[#BBBBBB]"
                       }`}
                     >
-                      {cat.label}
+                      {/* Swatch Image / Texture Preview */}
+                      <div
+                        className="relative h-20 sm:h-24 w-full overflow-hidden"
+                        style={{
+                          backgroundColor: mat.swatchHex,
+                          backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                          backgroundBlendMode: "multiply",
+                        }}
+                      >
+                        {/* Lighting depth gradient overlay */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-white/10 pointer-events-none" />
+
+                        {isSelected && (
+                          <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#111111] text-[#FFFFFF] flex items-center justify-center shadow">
+                            <Check size={12} strokeWidth={3} />
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Card Details: Category, Name, Subtitle */}
+                      <div className="px-2.5 py-2 flex flex-col justify-between flex-1">
+                        <div>
+                          <p className="text-[9.5px] uppercase tracking-wider text-[#8E8E8E] font-semibold truncate">
+                            {mat.category}
+                          </p>
+                          <h4 className="text-[13px] font-bold text-[#111111] leading-tight mt-0.5 truncate">
+                            {mat.name}
+                          </h4>
+                          <p className="text-[11px] text-[#888888] truncate mt-0.5">
+                            {mat.subtitle || mat.name}
+                          </p>
+                        </div>
+                      </div>
                     </button>
                   );
                 })}
               </div>
-            )}
-
-            {/* Modal Body: Grid Items */}
-            <div className="flex-1 overflow-y-auto p-6 bg-[#F5F5F5]">
-              {gridTab === "leathers" ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
-                  {modalMaterials.map((mat) => {
-                    const isSelected = currentPartState.materialId === mat.id;
-                    return (
-                      <button
-                        key={mat.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectMaterial(currentPart.id, mat.id);
-                        }}
-                        onMouseEnter={() => onHoverMaterial?.(mat.id)}
-                        onMouseLeave={() => onHoverMaterial?.(null)}
-                        className={`group relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition-all hover:-translate-y-0.5 hover:shadow-md cursor-pointer ${
-                          isSelected
-                            ? "border-[#111111] ring-2 ring-[#111111]"
-                            : "border-[#DCDCDC] hover:border-[#AAAAAA]"
-                        }`}
-                      >
-                        {/* High-Res Swatch Preview */}
-                        <div
-                          className="relative h-24 w-full overflow-hidden"
-                          style={{
-                            backgroundColor: mat.swatchHex?.slice(0, 7) || "#222222",
-                            backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
-                            backgroundSize: "cover",
-                            backgroundPosition: "center",
-                            backgroundBlendMode: "multiply",
-                          }}
-                        >
-                          {isSelected && (
-                            <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#111111] text-[#FFFFFF] flex items-center justify-center shadow">
-                              <Check size={14} strokeWidth={2.5} />
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Details */}
-                        <div className="p-2.5 flex flex-col justify-between flex-1">
-                          <div>
-                            <p className="text-[10px] uppercase tracking-wide text-[#777777] font-semibold truncate">
-                              {mat.category || "Leather"}
-                            </p>
-                            <h4 className="text-xs font-bold text-[#1A1A1A] leading-tight mt-0.5 truncate">
-                              {mat.name.replace(/^.*–\s*/, "")}
-                            </h4>
-                          </div>
-
-                          <div className="mt-2 flex items-center justify-between text-[10px] text-[#888888]">
-                            <span>
-                              {mat.roughness <= 0.45
-                                ? "Glossy"
-                                : mat.roughness <= 0.72
-                                ? "Natural"
-                                : "Matte"}
-                            </span>
-                            <span className="font-mono text-[9px] uppercase">
-                              {mat.swatchHex}
-                            </span>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                  {modalColors.map((col) => {
-                    const isSelected =
-                      currentPartState.colorHex?.toLowerCase() ===
-                      col.hex.toLowerCase();
-                    return (
-                      <button
-                        key={col.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectColor(currentPart.id, col.hex);
-                        }}
-                        className={`group flex items-center gap-2.5 p-2 rounded-xl bg-white border transition-all cursor-pointer ${
-                          isSelected
-                            ? "border-[#111111] ring-2 ring-[#111111] shadow-sm"
-                            : "border-[#DCDCDC] hover:border-[#AAAAAA]"
-                        }`}
-                      >
-                        <div
-                          className="w-7 h-7 rounded-full border border-black/10 shrink-0 flex items-center justify-center"
-                          style={{ backgroundColor: col.hex }}
-                        >
-                          {isSelected && (
-                            <Check
-                              size={13}
-                              strokeWidth={3}
-                              className={
-                                col.hex.toLowerCase() === "#ffffff"
-                                  ? "text-black"
-                                  : "text-white"
-                              }
-                            />
-                          )}
-                        </div>
-                        <div className="flex flex-col text-left truncate">
-                          <span className="text-xs font-bold text-[#1A1A1A] truncate">
-                            {col.name}
-                          </span>
-                          <span className="text-[9px] font-mono text-[#888888] uppercase">
-                            {col.hex}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-3 border-t border-[#E5E5E5] bg-[#F8F8F8] flex items-center justify-between text-xs text-[#666666]">
+            <div className="px-6 py-3 border-t border-[#EAEAEA] bg-[#F9F9F9] flex items-center justify-between text-xs text-[#666666]">
               <span>
-                Tip: Click any swatch to apply it directly to{" "}
-                <strong>{currentPart.name}</strong>.
+                Aktueller Bereich:{" "}
+                <strong className="text-[#111111] uppercase tracking-wide">
+                  {currentPart.name}
+                </strong>
               </span>
               <button
                 onClick={() => setIsGridModalOpen(false)}
-                className="px-4 py-1.5 rounded-lg bg-[#222222] text-[#FFFFFF] font-bold text-xs hover:bg-[#000000] transition-colors"
+                className="px-5 py-2 rounded-xl bg-[#111111] text-[#FFFFFF] font-bold text-xs hover:bg-[#000000] transition-colors cursor-pointer"
               >
-                Done
+                Fertig
               </button>
             </div>
           </div>
