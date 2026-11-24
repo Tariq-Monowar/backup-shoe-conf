@@ -21,6 +21,13 @@ function getSurfaceFinish(
   category?: string,
   swatchId?: string
 ): { label: string; badgeClasses: string } {
+  if (category === "Softvelour Leder") {
+    return {
+      label: "Brushed Velvety Suede",
+      badgeClasses: "bg-rose-500/10 text-rose-950 border-rose-500/25",
+    };
+  }
+
   if (category === "Nappa (Weiches Glattleder)") {
     if (swatchId === "nappa-gold" || swatchId === "nappa-silver") {
       return {
@@ -98,14 +105,27 @@ export default function MaterialPreviewCard({
             style={{
               backgroundColor: (hasColorTint ? appliedColorHex : displaySwatch.swatchHex?.slice(0, 7)) || "#222222",
               backgroundImage: displaySwatch.textureUrl ? `url(${displaySwatch.textureUrl})` : undefined,
-              backgroundSize: "140%",
+              backgroundSize:
+                displaySwatch.category === "Softvelour Leder"
+                  ? "85px"
+                  : displaySwatch.category === "Kalbleder Vitello"
+                  ? "120px"
+                  : displaySwatch.category === "Nappa (Weiches Glattleder)"
+                  ? "100%"
+                  : "140%",
               backgroundPosition: "center",
               backgroundBlendMode: "multiply",
             }}
           />
 
           {/* Lighting Depth Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-tr from-black/25 via-transparent to-white/20 pointer-events-none" />
+          <div
+            className={`absolute inset-0 pointer-events-none ${
+              displaySwatch.category === "Softvelour Leder"
+                ? "bg-gradient-to-tr from-black/25 via-transparent to-white/10"
+                : "bg-gradient-to-tr from-black/25 via-transparent to-white/20"
+            }`}
+          />
 
           {/* Applied Custom Color Indicator Dot */}
           {hasColorTint && (

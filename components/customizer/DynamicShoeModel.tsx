@@ -10,6 +10,7 @@ import {
 } from "@/data/customizerConfig";
 import {
   getLeatherTexture,
+  getLeatherNormalTexture,
   getGrayscaleLeatherTexture,
   getOriginalLeatherTexture,
   preloadInitialLeather,
@@ -250,29 +251,46 @@ function GLTFModelRenderer({
                   });
 
               const effectiveBumpScale = isColorOnly ? 0 : (matchingLeather.bumpScale || 0.05);
+              const isSoftvelour = matchingLeather.category === "Softvelour Leder";
+              const normalTex = isSoftvelour ? getLeatherNormalTexture(matchingLeather, texture) : null;
 
               if (
-                mesh.material instanceof THREE.MeshStandardMaterial &&
+                mesh.material instanceof THREE.MeshPhysicalMaterial &&
                 currentMat?.userData?.isCustom
               ) {
                 mesh.material.map = texture || null;
                 mesh.material.bumpMap = texture || null;
-                mesh.material.bumpScale = effectiveBumpScale;
+                mesh.material.bumpScale = isSoftvelour ? 0.025 : effectiveBumpScale;
+                mesh.material.normalMap = normalTex;
+                if (normalTex) {
+                  mesh.material.normalScale.set(1.2, 1.2);
+                }
                 mesh.material.color.set(targetColor);
                 mesh.material.roughness = matchingLeather.roughness;
                 mesh.material.metalness = matchingLeather.metalness ?? 0.0;
-                mesh.material.normalMap = null;
+                if (isSoftvelour) {
+                  mesh.material.sheen = 0.25;
+                  mesh.material.sheenRoughness = 0.9;
+                  mesh.material.sheenColor = new THREE.Color(targetColor);
+                } else {
+                  mesh.material.sheen = 0;
+                }
                 mesh.material.emissive.set(isPulsing ? "#00E5FF" : "#000000");
                 mesh.material.emissiveIntensity = isPulsing ? 0.45 : 0.0;
                 mesh.material.needsUpdate = true;
               } else {
-                const customMat = new THREE.MeshStandardMaterial({
+                const customMat = new THREE.MeshPhysicalMaterial({
                   map: texture || undefined,
                   bumpMap: texture || undefined,
-                  bumpScale: effectiveBumpScale,
+                  bumpScale: isSoftvelour ? 0.025 : effectiveBumpScale,
+                  normalMap: normalTex || undefined,
+                  normalScale: normalTex ? new THREE.Vector2(1.2, 1.2) : undefined,
                   color: new THREE.Color(targetColor),
                   roughness: matchingLeather.roughness,
                   metalness: matchingLeather.metalness ?? 0.0,
+                  sheen: isSoftvelour ? 0.25 : 0.0,
+                  sheenRoughness: isSoftvelour ? 0.9 : 1.0,
+                  sheenColor: isSoftvelour ? new THREE.Color(targetColor) : undefined,
                   emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
                   emissiveIntensity: isPulsing ? 0.45 : 0.0,
                 });
