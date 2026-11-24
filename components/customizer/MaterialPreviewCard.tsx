@@ -21,6 +21,13 @@ function getSurfaceFinish(
   category?: string,
   swatchId?: string
 ): { label: string; badgeClasses: string } {
+  if (category === "Nubukleder") {
+    return {
+      label: "Fine Sanded Velvety Nap",
+      badgeClasses: "bg-amber-600/10 text-amber-950 border-amber-600/25",
+    };
+  }
+
   if (category === "Softvelour Leder") {
     return {
       label: "Brushed Velvety Suede",
@@ -106,7 +113,9 @@ export default function MaterialPreviewCard({
               backgroundColor: (hasColorTint ? appliedColorHex : displaySwatch.swatchHex?.slice(0, 7)) || "#222222",
               backgroundImage: displaySwatch.textureUrl ? `url(${displaySwatch.textureUrl})` : undefined,
               backgroundSize:
-                displaySwatch.category === "Softvelour Leder"
+                displaySwatch.category === "Nubukleder"
+                  ? "90px"
+                  : displaySwatch.category === "Softvelour Leder"
                   ? "85px"
                   : displaySwatch.category === "Kalbleder Vitello"
                   ? "120px"

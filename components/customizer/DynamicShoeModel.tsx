@@ -252,7 +252,9 @@ function GLTFModelRenderer({
 
               const effectiveBumpScale = isColorOnly ? 0 : (matchingLeather.bumpScale || 0.05);
               const isSoftvelour = matchingLeather.category === "Softvelour Leder";
-              const normalTex = isSoftvelour ? getLeatherNormalTexture(matchingLeather, texture) : null;
+              const isNubuk = matchingLeather.category === "Nubukleder";
+              // Seamless bump mapping without normal map chart seams
+              const normalTex = null;
 
               if (
                 mesh.material instanceof THREE.MeshPhysicalMaterial &&
@@ -260,18 +262,20 @@ function GLTFModelRenderer({
               ) {
                 mesh.material.map = texture || null;
                 mesh.material.bumpMap = texture || null;
-                mesh.material.bumpScale = isSoftvelour ? 0.025 : effectiveBumpScale;
-                mesh.material.normalMap = normalTex;
-                if (normalTex) {
-                  mesh.material.normalScale.set(1.2, 1.2);
-                }
+                mesh.material.bumpScale = isSoftvelour ? 0.020 : isNubuk ? 0.016 : effectiveBumpScale;
+                mesh.material.normalMap = null;
                 mesh.material.color.set(targetColor);
                 mesh.material.roughness = matchingLeather.roughness;
                 mesh.material.metalness = matchingLeather.metalness ?? 0.0;
                 if (isSoftvelour) {
-                  mesh.material.sheen = 0.25;
-                  mesh.material.sheenRoughness = 0.9;
+                  mesh.material.sheen = 0.28;
+                  mesh.material.sheenRoughness = 0.88;
                   mesh.material.sheenColor = new THREE.Color(targetColor);
+                } else if (isNubuk) {
+                  // Nubuck directional sanded nap sheen (fine, velvety, subtle angle shift)
+                  mesh.material.sheen = 0.45;
+                  mesh.material.sheenRoughness = 0.78;
+                  mesh.material.sheenColor = new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.22);
                 } else {
                   mesh.material.sheen = 0;
                 }
@@ -282,15 +286,18 @@ function GLTFModelRenderer({
                 const customMat = new THREE.MeshPhysicalMaterial({
                   map: texture || undefined,
                   bumpMap: texture || undefined,
-                  bumpScale: isSoftvelour ? 0.025 : effectiveBumpScale,
-                  normalMap: normalTex || undefined,
-                  normalScale: normalTex ? new THREE.Vector2(1.2, 1.2) : undefined,
+                  bumpScale: isSoftvelour ? 0.020 : isNubuk ? 0.016 : effectiveBumpScale,
+                  normalMap: undefined,
                   color: new THREE.Color(targetColor),
                   roughness: matchingLeather.roughness,
                   metalness: matchingLeather.metalness ?? 0.0,
-                  sheen: isSoftvelour ? 0.25 : 0.0,
-                  sheenRoughness: isSoftvelour ? 0.9 : 1.0,
-                  sheenColor: isSoftvelour ? new THREE.Color(targetColor) : undefined,
+                  sheen: isSoftvelour ? 0.28 : isNubuk ? 0.45 : 0.0,
+                  sheenRoughness: isSoftvelour ? 0.88 : isNubuk ? 0.78 : 1.0,
+                  sheenColor: isSoftvelour
+                    ? new THREE.Color(targetColor)
+                    : isNubuk
+                    ? new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.22)
+                    : undefined,
                   emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
                   emissiveIntensity: isPulsing ? 0.45 : 0.0,
                 });

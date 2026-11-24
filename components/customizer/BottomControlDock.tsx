@@ -404,6 +404,8 @@ export default function BottomControlDock({
                             ? "65px"
                             : mat.category === "Softvelour Leder"
                             ? "110px"
+                            : mat.category === "Nubukleder"
+                            ? "85px"
                             : "cover",
                         backgroundPosition: "center",
                         backgroundBlendMode: "multiply",
@@ -539,6 +541,8 @@ export default function BottomControlDock({
                             ? "65px"
                             : mat.category === "Softvelour Leder"
                             ? "110px"
+                            : mat.category === "Nubukleder"
+                            ? "85px"
                             : "cover",
                         backgroundPosition: "center",
                         backgroundBlendMode: "multiply",
@@ -712,6 +716,8 @@ export default function BottomControlDock({
                               ? "85px"
                               : mat.category === "Softvelour Leder"
                               ? "130px"
+                              : mat.category === "Nubukleder"
+                              ? "105px"
                               : "cover",
                           backgroundPosition: "center",
                           backgroundBlendMode: "multiply",
@@ -720,7 +726,7 @@ export default function BottomControlDock({
                         {/* Lighting depth gradient overlay with natural supple sheen / diffuse velvety matte */}
                         <div
                           className={`absolute inset-0 pointer-events-none ${
-                            mat.category === "Softvelour Leder"
+                            mat.category === "Softvelour Leder" || mat.category === "Nubukleder"
                               ? "bg-gradient-to-tr from-black/20 via-transparent to-white/10"
                               : "bg-gradient-to-br from-white/35 via-white/10 to-black/15"
                           }`}
