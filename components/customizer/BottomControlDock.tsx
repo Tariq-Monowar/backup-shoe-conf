@@ -718,6 +718,8 @@ export default function BottomControlDock({
                               ? "130px"
                               : mat.category === "Nubukleder"
                               ? "105px"
+                              : mat.category === "Hirschleder"
+                              ? "95px"
                               : "cover",
                           backgroundPosition: "center",
                           backgroundBlendMode: "multiply",

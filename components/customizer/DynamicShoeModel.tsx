@@ -16,6 +16,7 @@ import {
   preloadInitialLeather,
 } from "./leatherTextureLoader";
 import { getProceduralTextures } from "./proceduralTextures";
+import { applyTriplanarMapping } from "./triplanarShader";
 
 interface DynamicShoeModelProps {
   shoeConfig: ShoeCatalogItem;
@@ -253,6 +254,7 @@ function GLTFModelRenderer({
               const effectiveBumpScale = isColorOnly ? 0 : (matchingLeather.bumpScale || 0.05);
               const isSoftvelour = matchingLeather.category === "Softvelour Leder";
               const isNubuk = matchingLeather.category === "Nubukleder";
+              const isHirschleder = matchingLeather.category === "Hirschleder";
               // Seamless bump mapping without normal map chart seams
               const normalTex = null;
 
@@ -262,7 +264,13 @@ function GLTFModelRenderer({
               ) {
                 mesh.material.map = texture || null;
                 mesh.material.bumpMap = texture || null;
-                mesh.material.bumpScale = isSoftvelour ? 0.020 : isNubuk ? 0.016 : effectiveBumpScale;
+                mesh.material.bumpScale = isSoftvelour
+                  ? 0.020
+                  : isNubuk
+                  ? 0.016
+                  : isHirschleder
+                  ? 0.014
+                  : effectiveBumpScale;
                 mesh.material.normalMap = null;
                 mesh.material.color.set(targetColor);
                 mesh.material.roughness = matchingLeather.roughness;
@@ -276,31 +284,64 @@ function GLTFModelRenderer({
                   mesh.material.sheen = 0.45;
                   mesh.material.sheenRoughness = 0.78;
                   mesh.material.sheenColor = new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.22);
+                } else if (isHirschleder) {
+                  // Deerskin supple satin sheen: subtle, soft highlight catch on the natural grain
+                  mesh.material.sheen = 0.30;
+                  mesh.material.sheenRoughness = 0.55;
+                  mesh.material.sheenColor = new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.15);
                 } else {
                   mesh.material.sheen = 0;
                 }
                 mesh.material.emissive.set(isPulsing ? "#00E5FF" : "#000000");
                 mesh.material.emissiveIntensity = isPulsing ? 0.45 : 0.0;
+                if (texture) {
+                  const triplanarScale = matchingLeather.repeat?.[0] ? matchingLeather.repeat[0] * 0.95 : 3.8;
+                  applyTriplanarMapping(mesh.material, triplanarScale);
+                }
                 mesh.material.needsUpdate = true;
               } else {
                 const customMat = new THREE.MeshPhysicalMaterial({
                   map: texture || undefined,
                   bumpMap: texture || undefined,
-                  bumpScale: isSoftvelour ? 0.020 : isNubuk ? 0.016 : effectiveBumpScale,
+                  bumpScale: isSoftvelour
+                    ? 0.020
+                    : isNubuk
+                    ? 0.016
+                    : isHirschleder
+                    ? 0.014
+                    : effectiveBumpScale,
                   normalMap: undefined,
                   color: new THREE.Color(targetColor),
                   roughness: matchingLeather.roughness,
                   metalness: matchingLeather.metalness ?? 0.0,
-                  sheen: isSoftvelour ? 0.28 : isNubuk ? 0.45 : 0.0,
-                  sheenRoughness: isSoftvelour ? 0.88 : isNubuk ? 0.78 : 1.0,
+                  sheen: isSoftvelour
+                    ? 0.28
+                    : isNubuk
+                    ? 0.45
+                    : isHirschleder
+                    ? 0.30
+                    : 0.0,
+                  sheenRoughness: isSoftvelour
+                    ? 0.88
+                    : isNubuk
+                    ? 0.78
+                    : isHirschleder
+                    ? 0.55
+                    : 1.0,
                   sheenColor: isSoftvelour
                     ? new THREE.Color(targetColor)
                     : isNubuk
                     ? new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.22)
+                    : isHirschleder
+                    ? new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.15)
                     : undefined,
                   emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
                   emissiveIntensity: isPulsing ? 0.45 : 0.0,
                 });
+                if (texture) {
+                  const triplanarScale = matchingLeather.repeat?.[0] ? matchingLeather.repeat[0] * 0.95 : 3.8;
+                  applyTriplanarMapping(customMat, triplanarScale);
+                }
                 customMat.userData = { isCustom: true };
                 mesh.material = customMat;
               }

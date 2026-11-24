@@ -48,6 +48,13 @@ function getSurfaceFinish(
     };
   }
 
+  if (category === "Hirschleder") {
+    return {
+      label: "Supple Natural Deerskin Grain",
+      badgeClasses: "bg-amber-800/10 text-amber-950 border-amber-800/25",
+    };
+  }
+
   if (category === "Kalbleder Vitello") {
     return {
       label: "Subtle Calf Grain",
