@@ -402,12 +402,22 @@ export default function BottomControlDock({
                             ? "75px"
                             : mat.category === "Nappa (Weiches Glattleder)"
                             ? "65px"
+                            : mat.category === "Softvelour Leder"
+                            ? "110px"
+                            : mat.category === "Nubukleder"
+                            ? "85px"
                             : "cover",
                         backgroundPosition: "center",
                         backgroundBlendMode: "multiply",
                       }}
                     >
-                      <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-white/10 to-black/15 pointer-events-none" />
+                      <div
+                        className={`absolute inset-0 pointer-events-none ${
+                          mat.category === "Softvelour Leder"
+                            ? "bg-gradient-to-tr from-black/20 via-transparent to-white/10"
+                            : "bg-gradient-to-br from-white/35 via-white/10 to-black/15"
+                        }`}
+                      />
                     </div>
                     <div className="flex flex-col text-left pr-1">
                       <span className="text-[11.5px] font-bold text-[#1A1A1A] leading-tight truncate max-w-[130px]">
@@ -529,12 +539,22 @@ export default function BottomControlDock({
                             ? "75px"
                             : mat.category === "Nappa (Weiches Glattleder)"
                             ? "65px"
+                            : mat.category === "Softvelour Leder"
+                            ? "110px"
+                            : mat.category === "Nubukleder"
+                            ? "85px"
                             : "cover",
                         backgroundPosition: "center",
                         backgroundBlendMode: "multiply",
                       }}
                     >
-                      <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-white/10 to-black/15 pointer-events-none" />
+                      <div
+                        className={`absolute inset-0 pointer-events-none ${
+                          mat.category === "Softvelour Leder"
+                            ? "bg-gradient-to-tr from-black/20 via-transparent to-white/10"
+                            : "bg-gradient-to-br from-white/35 via-white/10 to-black/15"
+                        }`}
+                      />
                     </div>
                   </button>
                 );
@@ -694,13 +714,25 @@ export default function BottomControlDock({
                               ? "120px"
                               : mat.category === "Nappa (Weiches Glattleder)"
                               ? "85px"
+                              : mat.category === "Softvelour Leder"
+                              ? "130px"
+                              : mat.category === "Nubukleder"
+                              ? "105px"
+                              : mat.category === "Hirschleder"
+                              ? "95px"
                               : "cover",
                           backgroundPosition: "center",
                           backgroundBlendMode: "multiply",
                         }}
                       >
-                        {/* Lighting depth gradient overlay with natural supple sheen */}
-                        <div className="absolute inset-0 bg-gradient-to-br from-white/35 via-white/10 to-black/15 pointer-events-none" />
+                        {/* Lighting depth gradient overlay with natural supple sheen / diffuse velvety matte */}
+                        <div
+                          className={`absolute inset-0 pointer-events-none ${
+                            mat.category === "Softvelour Leder" || mat.category === "Nubukleder"
+                              ? "bg-gradient-to-tr from-black/20 via-transparent to-white/10"
+                              : "bg-gradient-to-br from-white/35 via-white/10 to-black/15"
+                          }`}
+                        />
 
                         {isSelected && (
                           <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#111111] text-[#FFFFFF] flex items-center justify-center shadow">
