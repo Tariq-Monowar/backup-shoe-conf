@@ -396,7 +396,7 @@ export default function BottomControlDock({
                       className="w-[34px] h-[34px] rounded-[7px] overflow-hidden shrink-0 border border-[#DDDDDD] relative"
                       style={{
                         backgroundColor: mat.swatchHex,
-                        backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
+                        backgroundImage: `url(${mat.albedoMap})`,
                         backgroundSize:
                           mat.category === "Kalbleder Vitello"
                             ? "75px"
@@ -533,7 +533,7 @@ export default function BottomControlDock({
                       className="w-full h-full rounded-[6px] overflow-hidden relative"
                       style={{
                         backgroundColor: mat.swatchHex,
-                        backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
+                        backgroundImage: `url(${mat.albedoMap})`,
                         backgroundSize:
                           mat.category === "Kalbleder Vitello"
                             ? "75px"
@@ -708,7 +708,7 @@ export default function BottomControlDock({
                         className="relative h-20 sm:h-24 w-full overflow-hidden"
                         style={{
                           backgroundColor: mat.swatchHex,
-                          backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
+                          backgroundImage: `url(${mat.albedoMap})`,
                           backgroundSize:
                             mat.category === "Kalbleder Vitello"
                               ? "120px"

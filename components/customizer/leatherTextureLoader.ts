@@ -1,278 +1,120 @@
 import * as THREE from "three";
-import { LeatherTypeConfig, LEATHER_TYPES } from "@/data/customizerConfig";
+import type { LeatherMapSet } from "@/data/customizerConfig";
 
 /**
- * Maximum active textures in cache
+ * Loads leather map pairs (albedo + grayscale height) and prepares them for
+ * the triplanar shader.
+ *
+ * The height map is turned into a "surface map" once, on load:
+ *   R, G = dH/du, dH/dv (central differences, wrapped, encoded around 0.5)
+ *   B    = height
+ * One texture fetch then gives the shader both the height and its gradient.
+ * Derivative maps also filter correctly under mipmapping and quilt blending,
+ * which raw height + screen-space dFdx does not.
+ *
+ * The catalogue has a fixed, small set of map pairs (~12), so every pair stays
+ * cached for the session; no eviction is needed.
  */
-const MAX_ACTIVE_TEXTURES = 32;
 
-const textureCache = new Map<string, THREE.Texture>();
-const normalCache = new Map<string, THREE.CanvasTexture>();
-const textureLoader = new THREE.TextureLoader();
-
-function enforceCacheLimit() {
-  if (textureCache.size > MAX_ACTIVE_TEXTURES) {
-    const oldestKey = textureCache.keys().next().value;
-    if (oldestKey) {
-      const tex = textureCache.get(oldestKey);
-      try {
-        tex?.dispose();
-      } catch (e) {
-        console.warn("Failed to dispose texture:", e);
-      }
-      textureCache.delete(oldestKey);
-    }
-  }
+export interface LeatherMaps {
+  albedo: THREE.Texture;
+  surface: THREE.DataTexture;
+  /** Multiply (RG - 0.5) by this to get height change per UV unit. */
+  surfaceGradScale: number;
 }
 
-/**
- * Converts a raw texture image into a 100% seamless tileable texture
- * by equalizing illumination and smoothly blending borders (C1 cosine feathering).
- * This preserves 100% of the authentic photographic pores and stipples
- * while completely eliminating any square box seams or grid boundaries.
- */
-function makeSeamlessSuedeCanvas(img: HTMLImageElement): HTMLCanvasElement {
+type MapSource = Pick<LeatherMapSet, "albedoMap" | "bumpMap">;
+
+/** Encoding gain for per-texel slopes; ±0.25 height per texel fills the 8-bit range. */
+const GRADIENT_GAIN = 2;
+const ANISOTROPY = 8;
+
+const imageLoader = new THREE.ImageLoader();
+const pending = new Map<string, Promise<LeatherMaps>>();
+const ready = new Map<string, LeatherMaps>();
+
+const keyOf = (src: MapSource) => `${src.albedoMap}|${src.bumpMap}`;
+
+function makeAlbedoTexture(image: HTMLImageElement): THREE.Texture {
+  const tex = new THREE.Texture(image);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  // Same orientation as the surface map built from raw pixel rows below.
+  tex.flipY = false;
+  tex.anisotropy = ANISOTROPY;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function makeSurfaceTexture(image: HTMLImageElement): Pick<LeatherMaps, "surface" | "surfaceGradScale"> {
+  const { width: w, height: h } = image;
   const canvas = document.createElement("canvas");
-  const w = img.width || 512;
-  const h = img.height || 512;
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext("2d")!;
-  ctx.drawImage(img, 0, 0);
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("2D canvas unavailable");
+  ctx.drawImage(image, 0, 0);
+  const px = ctx.getImageData(0, 0, w, h).data;
 
-  const imgData = ctx.getImageData(0, 0, w, h);
-  const src = imgData.data;
+  const height = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) height[i] = px[i * 4] / 255;
 
-  // 1. Compute global average luminance
-  let totalLum = 0;
-  const totalPixels = w * h;
-  for (let i = 0; i < src.length; i += 4) {
-    totalLum += (src[i] + src[i + 1] + src[i + 2]) / 3;
-  }
-  const avgLum = totalLum / totalPixels;
-
-  // 2. Seamless edge cross-dissolve (margin ~ 48px)
-  const margin = Math.min(48, Math.floor(Math.min(w, h) * 0.1));
-  const temp = new Uint8Array(src);
+  const out = new Uint8Array(w * h * 4);
+  const encode = (slope: number) => Math.max(0, Math.min(255, Math.round((0.5 + slope * GRADIENT_GAIN) * 255)));
 
   for (let y = 0; y < h; y++) {
+    const up = ((y + 1) % h) * w;
+    const down = ((y - 1 + h) % h) * w;
+    const row = y * w;
     for (let x = 0; x < w; x++) {
-      const idx = (y * w + x) * 4;
-
-      let r = temp[idx];
-      let g = temp[idx + 1];
-      let b = temp[idx + 2];
-
-      // Horizontal edge blending
-      if (x < margin) {
-        const t = x / margin;
-        const weight = 0.5 * (1 - Math.cos(Math.PI * t));
-        const oppIdx = (y * w + (w - margin + x)) * 4;
-        r = Math.round(r * weight + temp[oppIdx] * (1 - weight));
-        g = Math.round(g * weight + temp[oppIdx + 1] * (1 - weight));
-        b = Math.round(b * weight + temp[oppIdx + 2] * (1 - weight));
-      } else if (x >= w - margin) {
-        const dx = x - (w - margin);
-        const t = dx / margin;
-        const weight = 0.5 * (1 - Math.cos(Math.PI * t));
-        const oppIdx = (y * w + dx) * 4;
-        r = Math.round(r * (1 - weight) + temp[oppIdx] * weight);
-        g = Math.round(g * (1 - weight) + temp[oppIdx + 1] * weight);
-        b = Math.round(b * (1 - weight) + temp[oppIdx + 2] * weight);
-      }
-
-      // Vertical edge blending
-      if (y < margin) {
-        const t = y / margin;
-        const weight = 0.5 * (1 - Math.cos(Math.PI * t));
-        const oppIdx = ((h - margin + y) * w + x) * 4;
-        r = Math.round(r * weight + temp[oppIdx] * (1 - weight));
-        g = Math.round(g * weight + temp[oppIdx + 1] * (1 - weight));
-        b = Math.round(b * weight + temp[oppIdx + 2] * (1 - weight));
-      } else if (y >= h - margin) {
-        const dy = y - (h - margin);
-        const t = dy / margin;
-        const weight = 0.5 * (1 - Math.cos(Math.PI * t));
-        const oppIdx = (dy * w + x) * 4;
-        r = Math.round(r * (1 - weight) + temp[oppIdx] * weight);
-        g = Math.round(g * (1 - weight) + temp[oppIdx + 1] * weight);
-        b = Math.round(b * (1 - weight) + temp[oppIdx + 2] * weight);
-      }
-
-      // Subtle contrast enhancement for tactile nap definition
-      const lum = (r + g + b) / 3;
-      const factor = 1.15;
-      const adjusted = Math.min(255, Math.max(0, Math.round(avgLum + (lum - avgLum) * factor)));
-
-      src[idx] = adjusted;
-      src[idx + 1] = adjusted;
-      src[idx + 2] = adjusted;
-      src[idx + 3] = 255;
+      const right = (x + 1) % w;
+      const left = (x - 1 + w) % w;
+      const o = (row + x) * 4;
+      out[o] = encode((height[row + right] - height[row + left]) * 0.5);
+      out[o + 1] = encode((height[up + x] - height[down + x]) * 0.5);
+      out[o + 2] = px[(row + x) * 4];
+      out[o + 3] = 255;
     }
   }
 
-  ctx.putImageData(imgData, 0, 0);
-  return canvas;
+  const surface = new THREE.DataTexture(out, w, h, THREE.RGBAFormat);
+  surface.colorSpace = THREE.NoColorSpace;
+  surface.wrapS = surface.wrapT = THREE.RepeatWrapping;
+  surface.magFilter = THREE.LinearFilter;
+  surface.minFilter = THREE.LinearMipmapLinearFilter;
+  surface.generateMipmaps = true;
+  surface.anisotropy = ANISOTROPY;
+  surface.needsUpdate = true;
+
+  // slope/texel = (enc - 0.5) / GAIN; per UV unit multiply by texels per unit (w).
+  return { surface, surfaceGradScale: w / GRADIENT_GAIN };
 }
 
-/**
- * Generates an authentic tangent-space Normal Map from a stippled suede nap texture
- * so the micro-fibers cast real 3D shadows and catch specular light without washing out.
- */
-export function getLeatherNormalTexture(
-  config: LeatherTypeConfig,
-  baseTex: THREE.Texture | null
-): THREE.CanvasTexture | null {
-  if (
-    typeof window === "undefined" ||
-    !baseTex ||
-    !baseTex.image ||
-    (config.category !== "Softvelour Leder" && config.category !== "Nubukleder")
-  ) {
-    return null;
-  }
-  const [rx, ry] = config.repeat || [5, 5];
-  const cacheKey = `normal_${config.textureUrl}_${rx}x${ry}`;
-  if (normalCache.has(cacheKey)) {
-    return normalCache.get(cacheKey)!;
-  }
-
-  const img = baseTex.image as HTMLImageElement | undefined;
-  if (!img || !img.width || !img.height) return null;
-
-  try {
-    const canvas = document.createElement("canvas");
-    const w = img.width;
-    const h = img.height;
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    ctx.drawImage(img, 0, 0);
-    const srcData = ctx.getImageData(0, 0, w, h);
-    const src = srcData.data;
-
-    const normalData = ctx.createImageData(w, h);
-    const dst = normalData.data;
-
-    // High-frequency tactile suede nap normal extraction (refined 2.0 for Nubuck, 3.6 for Softvelour)
-    const strength = config.category === "Nubukleder" ? 2.0 : 3.6;
-    for (let y = 0; y < h; y++) {
-      const yUp = (((y - 1 + h) % h) * w) * 4;
-      const yDown = (((y + 1) % h) * w) * 4;
-      const yCurr = (y * w) * 4;
-
-      for (let x = 0; x < w; x++) {
-        const idx = yCurr + x * 4;
-        const xLeft = yCurr + (((x - 1 + w) % w) * 4);
-        const xRight = yCurr + (((x + 1) % w) * 4);
-
-        const hL = src[xLeft] / 255;
-        const hR = src[xRight] / 255;
-        const hU = src[yUp + x * 4] / 255;
-        const hD = src[yDown + x * 4] / 255;
-
-        const dx = (hR - hL) * strength;
-        const dy = (hD - hU) * strength;
-        const dz = 1.0;
-
-        const len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        const nx = dx / len;
-        const ny = dy / len;
-        const nz = dz / len;
-
-        dst[idx] = Math.floor((nx * 0.5 + 0.5) * 255);
-        dst[idx + 1] = Math.floor((ny * 0.5 + 0.5) * 255);
-        dst[idx + 2] = Math.floor((nz * 0.5 + 0.5) * 255);
-        dst[idx + 3] = 255;
-      }
-    }
-
-    ctx.putImageData(normalData, 0, 0);
-    const normalTex = new THREE.CanvasTexture(canvas);
-    normalTex.wrapS = THREE.RepeatWrapping;
-    normalTex.wrapT = THREE.RepeatWrapping;
-    normalTex.repeat.set(rx, ry);
-    normalTex.anisotropy = 16;
-    normalTex.needsUpdate = true;
-
-    normalCache.set(cacheKey, normalTex);
-    return normalTex;
-  } catch (err) {
-    console.warn("[Texture Engine] Failed to generate normal map for suede:", err);
-    return null;
-  }
+/** Already-loaded maps, or undefined. Lets the scene apply cached maps without a frame of flicker. */
+export function getLoadedLeatherMaps(src: MapSource): LeatherMaps | undefined {
+  return ready.get(keyOf(src));
 }
 
-/**
- * Loads the authentic leather texture with grain, patterns, and surface detail.
- * Returns a configured THREE.Texture ready for map & bumpMap.
- */
-export function getLeatherTexture(
-  config: LeatherTypeConfig,
-  onLoaded?: (texture: THREE.Texture) => void
-): THREE.Texture | null {
-  if (typeof window === "undefined" || !config.textureUrl || config.textureUrl.trim() === "") {
-    return null;
-  }
+export function loadLeatherMaps(src: MapSource): Promise<LeatherMaps> {
+  const key = keyOf(src);
+  const existing = pending.get(key);
+  if (existing) return existing;
 
-  const [rx, ry] = config.repeat || [5, 5];
-  const cacheKey = `${config.textureUrl}_${rx}x${ry}`;
+  const promise = Promise.all([
+    imageLoader.loadAsync(src.albedoMap),
+    imageLoader.loadAsync(src.bumpMap),
+  ]).then(([albedoImage, heightImage]) => {
+    const maps: LeatherMaps = { albedo: makeAlbedoTexture(albedoImage), ...makeSurfaceTexture(heightImage) };
+    ready.set(key, maps);
+    return maps;
+  });
 
-  if (textureCache.has(cacheKey)) {
-    const existing = textureCache.get(cacheKey)!;
-    // LRU refresh
-    textureCache.delete(cacheKey);
-    textureCache.set(cacheKey, existing);
-    if (onLoaded && existing.image) {
-      onLoaded(existing);
-    }
-    return existing;
-  }
+  // Drop failed loads so a later selection can retry.
+  promise.catch((err) => {
+    pending.delete(key);
+    console.error(`[leather] failed to load ${src.albedoMap} / ${src.bumpMap}`, err);
+  });
 
-  const texture = textureLoader.load(
-    config.textureUrl,
-    (loadedTex) => {
-      loadedTex.colorSpace = THREE.SRGBColorSpace;
-      loadedTex.wrapS = THREE.RepeatWrapping;
-      loadedTex.wrapT = THREE.RepeatWrapping;
-      loadedTex.repeat.set(rx, ry);
-      loadedTex.anisotropy = 16; // Retain crisp micro-texture from all camera viewing angles
-      loadedTex.needsUpdate = true;
-      if (onLoaded) {
-        onLoaded(loadedTex);
-      }
-    },
-    undefined,
-    (err) => {
-      console.error(`[Texture Engine] Error loading texture: ${config.textureUrl}`, err);
-    }
-  );
-
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(rx, ry);
-  texture.anisotropy = 16;
-
-  textureCache.set(cacheKey, texture);
-  enforceCacheLimit();
-
-  return texture;
-}
-
-// Backwards-compatible aliases
-export const getGrayscaleLeatherTexture = getLeatherTexture;
-export const getOriginalLeatherTexture = getLeatherTexture;
-
-/**
- * Preload the default leather texture
- */
-export function preloadInitialLeather(initialLeather?: LeatherTypeConfig): void {
-  if (typeof window === "undefined") return;
-  const target = initialLeather || LEATHER_TYPES[0];
-  if (target) {
-    getLeatherTexture(target);
-  }
+  pending.set(key, promise);
+  return promise;
 }
