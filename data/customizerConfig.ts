@@ -1,20 +1,157 @@
-export interface LeatherTypeConfig {
+// =========================================================================
+// Leather materials — single source of truth for every configurable surface.
+// See "3D Shoe Customizer Leather Rendering & Configuration Guide" §1–§4.
+// =========================================================================
+
+export type LeatherCategory =
+  | "Kalbleder Vitello"
+  | "Nappa (Weiches Glattleder)"
+  | "Softvelour Leder"
+  | "Nubukleder"
+  | "Hirschleder"
+  | "Sonstige";
+
+/**
+ * Physical calibration targets fed straight into MeshPhysicalMaterial and the
+ * triplanar leather shader (components/customizer/triplanarShader.ts).
+ *
+ * Units: the shoe is normalised to ~2.2 world units in length (1 unit ≈ 13 cm).
+ */
+export interface LeatherSurface {
+  roughness: number;
+  /** Locked to 0 for organic hides (guide §4 Step 3). */
+  metalness: number;
+  sheen: number;
+  sheenRoughness: number;
+  /** Grain height amplitude in world units. Keep within 0.008–0.020. */
+  bumpScale: number;
+  /** Texture repeats per world unit; tune until grain matches the real swatch. */
+  triplanarScale: number;
+  /** 0 = white grazing sheen, 1 = sheen tinted by the leather colour. */
+  sheenTint: number;
+  /** Extra roughness in pores vs. polished grain tops (0 = uniform). */
+  grainRoughness: number;
+  /** Darkening of pores / creases from the height map (0 = none). */
+  cavity: number;
+}
+
+/** Guide §3 "Physical Calibration Matrix", plus two documented non-hide finishes. */
+export const LEATHER_SURFACES = {
+  smoothCalfskin: {
+    roughness: 0.55, metalness: 0, sheen: 0.35, sheenRoughness: 0.45,
+    bumpScale: 0.008, triplanarScale: 2.5, sheenTint: 0.35, grainRoughness: 0.12, cavity: 0.15,
+  },
+  pebbled: {
+    roughness: 0.65, metalness: 0, sheen: 0.4, sheenRoughness: 0.55,
+    bumpScale: 0.015, triplanarScale: 3.0, sheenTint: 0.4, grainRoughness: 0.15, cavity: 0.25,
+  },
+  exotic: {
+    roughness: 0.6, metalness: 0, sheen: 0.55, sheenRoughness: 0.4,
+    bumpScale: 0.02, triplanarScale: 1.8, sheenTint: 0.3, grainRoughness: 0.2, cavity: 0.35,
+  },
+  suede: {
+    roughness: 0.85, metalness: 0, sheen: 0.7, sheenRoughness: 0.8,
+    bumpScale: 0.01, triplanarScale: 4.0, sheenTint: 0.75, grainRoughness: 0.05, cavity: 0.2,
+  },
+  // Not organic hides, so outside the guide's matrix:
+  // foil-laminated metallic nappa really is a metal coating.
+  metallicFoil: {
+    roughness: 0.38, metalness: 0.7, sheen: 0, sheenRoughness: 0.5,
+    bumpScale: 0.006, triplanarScale: 2.5, sheenTint: 0, grainRoughness: 0.1, cavity: 0.1,
+  },
+  technicalTextile: {
+    roughness: 0.75, metalness: 0, sheen: 0.5, sheenRoughness: 0.6,
+    bumpScale: 0.012, triplanarScale: 3.0, sheenTint: 0.6, grainRoughness: 0.1, cavity: 0.45,
+  },
+  // Braided lace cord: matte yarn with a soft fibre sheen, fine scale.
+  laceCord: {
+    roughness: 0.82, metalness: 0, sheen: 0.8, sheenRoughness: 0.55,
+    bumpScale: 0.01, triplanarScale: 9.0, sheenTint: 0.7, grainRoughness: 0.08, cavity: 0.5,
+  },
+} as const satisfies Record<string, LeatherSurface>;
+
+/** Map pair produced by `pnpm textures:build` (scripts/build-leather-maps.py). */
+export interface LeatherMapSet {
+  /** sRGB base colour: flat-lit, seamless, power-of-two. */
+  albedoMap: string;
+  /** 8-bit grayscale height: #808080 neutral, lighter = raised grain. */
+  bumpMap: string;
+  /** "tint" recolours the grain with the chosen colour; "natural" keeps the photo's own colour. */
+  albedoMode: "tint" | "natural";
+  /** 4-phase cyclic quilt blending. Only for stochastic grain — it would break regular patterns. */
+  antiTiling: boolean;
+  /**
+   * Relief of this height map relative to its full 0–1 range. Every map is
+   * normalised to full range, but fine calf pores are far shallower than
+   * crocodile scales; this keeps `bumpScale` comparable across textures.
+   */
+  relief: number;
+}
+
+const leatherMaps = (
+  key: string,
+  albedoMode: LeatherMapSet["albedoMode"],
+  antiTiling: boolean,
+  relief: number
+): LeatherMapSet => ({
+  albedoMap: `/textures/leathers/${key}-albedo.jpg`,
+  bumpMap: `/textures/leathers/${key}-height.png`,
+  albedoMode,
+  antiTiling,
+  relief,
+});
+
+export const LEATHER_TEXTURES = {
+  calfskin: leatherMaps("calfskin", "tint", true, 0.3),
+  nappa: leatherMaps("nappa", "tint", true, 0.15),
+  softvelour: leatherMaps("softvelour", "tint", true, 0.35),
+  nubuck: leatherMaps("nubuck", "tint", true, 0.35),
+  deerskin: leatherMaps("deerskin", "tint", true, 0.4),
+  crocodile: leatherMaps("crocodile", "natural", false, 0.9),
+  python: leatherMaps("python", "tint", false, 0.6),
+  pythonNatural: leatherMaps("python", "natural", false, 0.6),
+  meshBraun: leatherMaps("mesh-braun", "natural", false, 0.9),
+  mesh: leatherMaps("mesh", "tint", false, 0.8),
+  performance: leatherMaps("performance", "tint", false, 0.8),
+  softtouch: leatherMaps("softtouch", "tint", false, 0.6),
+  cord: leatherMaps("cord", "tint", true, 0.7),
+} as const satisfies Record<string, LeatherMapSet>;
+
+export interface LeatherTypeConfig extends LeatherSurface, LeatherMapSet {
   id: string;
   name: string;
   subtitle?: string;
-  category: "Kalbleder Vitello" | "Nappa (Weiches Glattleder)" | "Softvelour Leder" | "Nubukleder" | "Hirschleder" | "Sonstige";
-  textureUrl: string;
+  category: LeatherCategory;
+  /** Authentic catalogue colour; also the default tint. */
   swatchHex: string;
-  roughness: number;
-  bumpScale: number;
-  metalness?: number;
-  repeat?: [number, number];
+}
+
+/** True when `hex` is a metallic palette colour (gold, silver). */
+export function isMetallicColor(hex: string): boolean {
+  return COLOR_SWATCHES.some((c) => c.metallic && c.hex.toLowerCase() === hex.toLowerCase());
+}
+
+/** Part id of the laces in every model's part list. */
+export const LACE_PART_ID = "laces";
+
+/**
+ * Laces are textile cords, never leather: whatever swatch is picked for the
+ * laces part only decides their colour; the surface is always braided cord.
+ */
+export function laceMaterialFor(selected: LeatherTypeConfig): LeatherTypeConfig {
+  return {
+    ...selected,
+    ...LEATHER_TEXTURES.cord,
+    ...LEATHER_SURFACES.laceCord,
+  };
 }
 
 export interface ColorSwatchConfig {
   id: string;
   name: string;
   hex: string;
+  /** A metallic colour (gold, silver): picking it gives the leather a metallic foil finish. */
+  metallic?: boolean;
 }
 
 // Complete Catalog Materials (Exact 58 items matching Digitale Farbkarte)
@@ -24,682 +161,523 @@ export const LEATHER_TYPES: LeatherTypeConfig[] = [
     name: "Fuxia",
     subtitle: "Pink",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#F96BAA",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-rosso",
     name: "Rosso",
     subtitle: "Rot",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#C8202B",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-bordeaux",
     name: "Bordeaux",
     subtitle: "Bordeaux",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#5A1422",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-rosa",
     name: "Rosa",
     subtitle: "Hellrosa",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#F0C9CF",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-beige",
     name: "Beige",
     subtitle: "Beige",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#FFF9E2",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-bianco",
     name: "Bianco",
     subtitle: "Weiß",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#FFFFFF",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-marrone",
     name: "Marrone",
     subtitle: "Braun",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#7A4A2B",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-testa-di-moro",
     name: "Testa di Moro",
     subtitle: "Dunkelbraun",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#3B251A",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-grigio",
     name: "Grigio",
     subtitle: "Grau",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#6B6E74",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-blu-corallo",
     name: "Blu Corallo",
     subtitle: "Blau",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#2C5B8F",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-blu-classico",
     name: "Blu Classico",
     subtitle: "Dunkelblau",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#1C2A48",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "vitello-nero",
     name: "Nero",
     subtitle: "Schwarz",
     category: "Kalbleder Vitello",
-    textureUrl: "/textures/kalbleder-vitello.jpg",
     swatchHex: "#15161A",
-    roughness: 0.48,
-    bumpScale: 0.022,
-    metalness: 0.03,
-    repeat: [10, 10],
+    ...LEATHER_TEXTURES.calfskin,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "nappa-gold",
     name: "Gold",
     subtitle: "Gold",
     category: "Nappa (Weiches Glattleder)",
-    textureUrl: "",
     swatchHex: "#E6C35C",
-    roughness: 0.36,
-    bumpScale: 0.0,
-    metalness: 0.55,
-    repeat: [1, 1],
+    ...LEATHER_TEXTURES.nappa,
+    ...LEATHER_SURFACES.metallicFoil,
   },
   {
     id: "nappa-silver",
     name: "Silver",
     subtitle: "Silver",
     category: "Nappa (Weiches Glattleder)",
-    textureUrl: "",
     swatchHex: "#C0C0C0",
-    roughness: 0.36,
-    bumpScale: 0.0,
-    metalness: 0.6,
-    repeat: [1, 1],
+    ...LEATHER_TEXTURES.nappa,
+    ...LEATHER_SURFACES.metallicFoil,
   },
   {
     id: "nappa-marrone-scuro",
     name: "Marrone Scuro",
     subtitle: "Dunkelbraun",
     category: "Nappa (Weiches Glattleder)",
-    textureUrl: "",
     swatchHex: "#4A2C1A",
-    roughness: 0.44,
-    bumpScale: 0.0,
-    metalness: 0.02,
-    repeat: [1, 1],
+    ...LEATHER_TEXTURES.nappa,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "nappa-marrone",
     name: "Marrone",
     subtitle: "Braun",
     category: "Nappa (Weiches Glattleder)",
-    textureUrl: "",
     swatchHex: "#8B5A2B",
-    roughness: 0.44,
-    bumpScale: 0.0,
-    metalness: 0.02,
-    repeat: [1, 1],
+    ...LEATHER_TEXTURES.nappa,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "nappa-bianco",
     name: "Bianco",
     subtitle: "Weiß",
     category: "Nappa (Weiches Glattleder)",
-    textureUrl: "",
     swatchHex: "#FFFFFF",
-    roughness: 0.44,
-    bumpScale: 0.0,
-    metalness: 0.02,
-    repeat: [1, 1],
+    ...LEATHER_TEXTURES.nappa,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "nappa-blu",
     name: "Blu",
     subtitle: "Blau",
     category: "Nappa (Weiches Glattleder)",
-    textureUrl: "",
     swatchHex: "#1C2A48",
-    roughness: 0.44,
-    bumpScale: 0.0,
-    metalness: 0.02,
-    repeat: [1, 1],
+    ...LEATHER_TEXTURES.nappa,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "nappa-nero",
     name: "Nero",
     subtitle: "Schwarz",
     category: "Nappa (Weiches Glattleder)",
-    textureUrl: "",
     swatchHex: "#15161A",
-    roughness: 0.44,
-    bumpScale: 0.0,
-    metalness: 0.02,
-    repeat: [1, 1],
+    ...LEATHER_TEXTURES.nappa,
+    ...LEATHER_SURFACES.smoothCalfskin,
   },
   {
     id: "softvelour-rosa",
     name: "Rosa",
     subtitle: "Rosé",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#E8B3B3",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-fuxia",
     name: "Fuxia",
     subtitle: "Pink",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#F96BAA",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "rosso",
     name: "Rosso",
     subtitle: "Rot",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#C8202B",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-mars",
     name: "Mars",
     subtitle: "Anthrazit",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#C68642",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-ebano",
     name: "Ebano",
     subtitle: "Ebenholzbraun",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#5A3A26",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-testa-di-moro",
     name: "Testa di Moro",
     subtitle: "Dunkelbraun",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#3B251A",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-petra",
     name: "Petra",
     subtitle: "Sandbeige",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#B59F7C",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-grigio-fumo",
     name: "Grigio Fumo",
     subtitle: "Rauchgrau",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#5E5E62",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-bianco",
     name: "Bianco",
     subtitle: "Weiß",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#FFFFFF",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-belize",
     name: "Belize",
     subtitle: "Belize",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#93A9BF",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-blu-notte",
     name: "Blu Notte",
     subtitle: "Nachtblau",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#1A2240",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "softvelour-nero",
     name: "Nero",
     subtitle: "Schwarz",
     category: "Softvelour Leder",
-    textureUrl: "/textures/softvelour.png",
     swatchHex: "#1A1B1F",
-    roughness: 0.95,
-    bumpScale: 0.025,
-    metalness: 0.0,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softvelour,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "timberland",
     name: "Timberland",
     subtitle: "Timberland",
     category: "Nubukleder",
-    textureUrl: "/textures/nubuk.jpg",
     swatchHex: "#C69C52",
-    roughness: 0.88,
-    bumpScale: 0.016,
-    metalness: 0.0,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.nubuck,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "nubuk-blu",
     name: "Blu",
     subtitle: "Blau",
     category: "Nubukleder",
-    textureUrl: "/textures/nubuk.jpg",
     swatchHex: "#20293B",
-    roughness: 0.88,
-    bumpScale: 0.016,
-    metalness: 0.0,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.nubuck,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "nubuk-marrone",
     name: "Marrone",
     subtitle: "Braun",
     category: "Nubukleder",
-    textureUrl: "/textures/nubuk.jpg",
     swatchHex: "#7A4A2B",
-    roughness: 0.88,
-    bumpScale: 0.016,
-    metalness: 0.0,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.nubuck,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "nubuk-testa-di-moro",
     name: "Testa di Moro",
     subtitle: "Dunkelbraun",
     category: "Nubukleder",
-    textureUrl: "/textures/nubuk.jpg",
     swatchHex: "#3B251A",
-    roughness: 0.88,
-    bumpScale: 0.016,
-    metalness: 0.0,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.nubuck,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "nubuk-grigio-fumo",
     name: "Grigio Fumo",
     subtitle: "Rauchgrau",
     category: "Nubukleder",
-    textureUrl: "/textures/nubuk.jpg",
     swatchHex: "#5E5E62",
-    roughness: 0.88,
-    bumpScale: 0.016,
-    metalness: 0.0,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.nubuck,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "nubuk-nero",
     name: "Nero",
     subtitle: "Schwarz",
     category: "Nubukleder",
-    textureUrl: "/textures/nubuk.jpg",
     swatchHex: "#1A1B1F",
-    roughness: 0.88,
-    bumpScale: 0.016,
-    metalness: 0.0,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.nubuck,
+    ...LEATHER_SURFACES.suede,
   },
   {
     id: "hirschleder-marrone",
     name: "Marrone",
     subtitle: "Braun",
     category: "Hirschleder",
-    textureUrl: "/textures/hirschleder.jpg",
     swatchHex: "#7A4A2B",
-    roughness: 0.54,
-    bumpScale: 0.014,
-    metalness: 0.02,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.deerskin,
+    ...LEATHER_SURFACES.pebbled,
   },
   {
     id: "hirschleder-testa-di-moro",
     name: "Testa di Moro",
     subtitle: "Dunkelbraun",
     category: "Hirschleder",
-    textureUrl: "/textures/hirschleder.jpg",
     swatchHex: "#3B251A",
-    roughness: 0.54,
-    bumpScale: 0.014,
-    metalness: 0.02,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.deerskin,
+    ...LEATHER_SURFACES.pebbled,
   },
   {
     id: "hirschleder-blu",
     name: "Blu",
     subtitle: "Blau",
     category: "Hirschleder",
-    textureUrl: "/textures/hirschleder.jpg",
     swatchHex: "#1F2F55",
-    roughness: 0.54,
-    bumpScale: 0.014,
-    metalness: 0.02,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.deerskin,
+    ...LEATHER_SURFACES.pebbled,
   },
   {
     id: "hirschleder-nero",
     name: "Nero",
     subtitle: "Schwarz",
     category: "Hirschleder",
-    textureUrl: "/textures/hirschleder.jpg",
     swatchHex: "#1A1B1F",
-    roughness: 0.54,
-    bumpScale: 0.014,
-    metalness: 0.02,
-    repeat: [4, 4],
+    ...LEATHER_TEXTURES.deerskin,
+    ...LEATHER_SURFACES.pebbled,
   },
   {
     id: "mesh-braun",
     name: "Mesh Braun",
     subtitle: "Mesh Braun",
     category: "Sonstige",
-    textureUrl: "/textures/mesh_braun.png",
     swatchHex: "#FFFFFF",
-    roughness: 0.85,
-    bumpScale: 0.06,
-    repeat: [6, 6],
+    ...LEATHER_TEXTURES.meshBraun,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "pelle-coccodrillo",
     name: "Pelle Coccodrillo",
     subtitle: "Krokoleder",
     category: "Sonstige",
-    textureUrl: "/textures/pelle-coccodrillo.png",
     swatchHex: "#E0C5B2",
-    roughness: 0.65,
-    bumpScale: 0.08,
-    repeat: [2, 2],
+    ...LEATHER_TEXTURES.crocodile,
+    ...LEATHER_SURFACES.exotic,
   },
   {
     id: "platino-python",
     name: "Platino Python",
     subtitle: "Platin",
     category: "Sonstige",
-    textureUrl: "/textures/python.jpg",
     swatchHex: "#C9B890",
-    roughness: 0.65,
-    bumpScale: 0.07,
-    metalness: 0.15,
-    repeat: [3, 3],
+    ...LEATHER_TEXTURES.pythonNatural,
+    ...LEATHER_SURFACES.exotic,
   },
   {
     id: "blu-python",
     name: "Blu Python",
     subtitle: "Blau",
     category: "Sonstige",
-    textureUrl: "/textures/python.jpg",
     swatchHex: "#2C3A6B",
-    roughness: 0.65,
-    bumpScale: 0.07,
-    metalness: 0.1,
-    repeat: [3, 3],
+    ...LEATHER_TEXTURES.python,
+    ...LEATHER_SURFACES.exotic,
   },
   {
     id: "mesh-bordeaux",
     name: "Bordeaux",
     subtitle: "Bordeaux",
     category: "Sonstige",
-    textureUrl: "/textures/mesh.jpg",
     swatchHex: "#5A1422",
-    roughness: 0.85,
-    bumpScale: 0.06,
-    repeat: [6, 6],
+    ...LEATHER_TEXTURES.mesh,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "mesh-blu",
     name: "Blu",
     subtitle: "Blau",
     category: "Sonstige",
-    textureUrl: "/textures/mesh.jpg",
     swatchHex: "#1F2F55",
-    roughness: 0.85,
-    bumpScale: 0.06,
-    repeat: [6, 6],
+    ...LEATHER_TEXTURES.mesh,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "mesh-nero",
     name: "Nero",
     subtitle: "Schwarz",
     category: "Sonstige",
-    textureUrl: "/textures/mesh.jpg",
     swatchHex: "#1A1B1F",
-    roughness: 0.85,
-    bumpScale: 0.06,
-    repeat: [6, 6],
+    ...LEATHER_TEXTURES.mesh,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "teca-blu-glitter",
     name: "Teca Blu Glitter",
     subtitle: "Blau Glitter",
     category: "Sonstige",
-    textureUrl: "/textures/performance.jpg",
     swatchHex: "#2A3A78",
-    roughness: 0.45,
-    bumpScale: 0.05,
-    metalness: 0.35,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.performance,
+    ...LEATHER_SURFACES.technicalTextile,
+    metalness: 0.3, // glitter coating, not an organic hide
   },
   {
     id: "teca-rosa",
     name: "Teca Rosa",
     subtitle: "Rosa",
     category: "Sonstige",
-    textureUrl: "/textures/performance.jpg",
     swatchHex: "#E8B3B3",
-    roughness: 0.5,
-    bumpScale: 0.05,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.performance,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "teca-grigia",
     name: "Teca Grigia",
     subtitle: "Grau",
     category: "Sonstige",
-    textureUrl: "/textures/performance.jpg",
     swatchHex: "#8A8D92",
-    roughness: 0.5,
-    bumpScale: 0.05,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.performance,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "teca-bianco",
     name: "Teca Bianco",
     subtitle: "Weiß",
     category: "Sonstige",
-    textureUrl: "/textures/performance.jpg",
     swatchHex: "#ECE8DF",
-    roughness: 0.5,
-    bumpScale: 0.05,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.performance,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "teca-blu",
     name: "Teca Blu",
     subtitle: "Blau",
     category: "Sonstige",
-    textureUrl: "/textures/performance.jpg",
     swatchHex: "#1F2F55",
-    roughness: 0.5,
-    bumpScale: 0.05,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.performance,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "teca-nero",
     name: "Teca Nero",
     subtitle: "Schwarz",
     category: "Sonstige",
-    textureUrl: "/textures/performance.jpg",
     swatchHex: "#1A1B1F",
-    roughness: 0.5,
-    bumpScale: 0.05,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.performance,
+    ...LEATHER_SURFACES.technicalTextile,
   },
   {
     id: "squillo-beige",
     name: "Squillo Beige",
     subtitle: "Beige",
     category: "Sonstige",
-    textureUrl: "/textures/softtouch.jpg",
     swatchHex: "#C7B08A",
-    roughness: 0.6,
-    bumpScale: 0.04,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softtouch,
+    ...LEATHER_SURFACES.pebbled,
   },
   {
     id: "squillo-blu",
     name: "Squillo Blu",
     subtitle: "Blau",
     category: "Sonstige",
-    textureUrl: "/textures/softtouch.jpg",
     swatchHex: "#1F2F55",
-    roughness: 0.6,
-    bumpScale: 0.04,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softtouch,
+    ...LEATHER_SURFACES.pebbled,
   },
   {
     id: "nine-grigio",
     name: "Nine Grigio",
     subtitle: "Grau",
     category: "Sonstige",
-    textureUrl: "/textures/softtouch.jpg",
     swatchHex: "#7A7A7C",
-    roughness: 0.6,
-    bumpScale: 0.04,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softtouch,
+    ...LEATHER_SURFACES.pebbled,
   },
   {
     id: "nine-nero",
     name: "Nine Nero",
     subtitle: "Schwarz",
     category: "Sonstige",
-    textureUrl: "/textures/softtouch.jpg",
     swatchHex: "#1A1B1F",
-    roughness: 0.6,
-    bumpScale: 0.04,
-    repeat: [5, 5],
+    ...LEATHER_TEXTURES.softtouch,
+    ...LEATHER_SURFACES.pebbled,
   },
 ];
 
@@ -717,8 +695,8 @@ export const COLOR_SWATCHES: ColorSwatchConfig[] = [
   { id: "blu-corallo", name: "Blu Corallo", hex: "#2C5B8F" },
   { id: "blu-classico", name: "Blu Classico", hex: "#1C2A48" },
   { id: "nero", name: "Nero", hex: "#15161A" },
-  { id: "gold", name: "Gold", hex: "#E6C35C" },
-  { id: "silver", name: "Silver", hex: "#C0C0C0" },
+  { id: "gold", name: "Gold", hex: "#E6C35C", metallic: true },
+  { id: "silver", name: "Silver", hex: "#C0C0C0", metallic: true },
   { id: "marrone-scuro", name: "Marrone Scuro", hex: "#4A2C1A" },
   { id: "marrone", name: "Marrone", hex: "#8B5A2B" },
   { id: "rosa", name: "Rosa", hex: "#E8B3B3" },
@@ -754,17 +732,6 @@ export interface CustomizerPartState {
   leatherSwatchId?: string | null;
 }
 
-export interface MaterialOption {
-  id: string;
-  name: string;
-  type: "smooth" | "croc" | "suede" | "perforated" | "mesh";
-  previewCss: string;
-  roughness: number;
-  metalness: number;
-  normalScale: number;
-  repeat: [number, number];
-}
-
 export interface ColorOption {
   id: string;
   name: string;
@@ -777,7 +744,7 @@ export interface ShoePartConfig {
   meshNames: string[]; // Names matching Three.js child meshes in .glb
   defaultMaterialId: string;
   defaultColorHex: string;
-  allowedMaterials: string[]; // IDs referencing MATERIAL_REGISTRY
+  allowedMaterials: string[]; // ids from LEATHER_TYPES
   allowedColors: string[]; // Hex codes referencing COLOR_REGISTRY
 }
 
@@ -785,26 +752,23 @@ export interface ShoeCatalogItem {
   id: string;
   name: string;
   modelUrl: string; // URL to .glb file in /models/...
+  /** Part-border cleanup generated by `pnpm models:seams` (optional). */
+  seamMapUrl?: string;
+  /**
+   * Show the lining (inside of the shoe) as clean leather in this part's
+   * colour instead of the model's blotchy baked texture. Use for models whose
+   * baked lining mixes colours.
+   */
+  liningMatchesPart?: string;
+  /**
+   * Lining behind these parts keeps the model's look instead (straps, the
+   * tongue): their lining is mostly hidden, and a stray piece in the clean
+   * colour would show as a bright patch.
+   */
+  liningKeepParts?: string[];
   initialCameraPosition: [number, number, number];
   parts: ShoePartConfig[];
 }
-
-// Automatically mirror MATERIAL_REGISTRY from LEATHER_TYPES to support 100+ items seamlessly
-export const MATERIAL_REGISTRY: Record<string, MaterialOption> = Object.fromEntries(
-  LEATHER_TYPES.map((l) => [
-    l.id,
-    {
-      id: l.id,
-      name: l.name,
-      type: "suede" as const,
-      previewCss: l.textureUrl ? `url(${l.textureUrl})` : (l.swatchHex || "#C69C52"),
-      roughness: l.roughness,
-      metalness: l.metalness ?? 0.0,
-      normalScale: 1.0,
-      repeat: l.repeat || [4, 4],
-    },
-  ])
-);
 
 // Helper array containing all active leather material IDs
 export const ALL_LEATHER_IDS = LEATHER_TYPES.map((l) => l.id);
@@ -925,6 +889,37 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
  * Each model maps logical part IDs (e.g. 'vamp', 'sole', 'laces') to the
  * actual mesh nodes present in that specific .glb file.
  */
+/**
+ * Models built to the "Shoe 3D Model Specification" name every mesh after
+ * its part (`vamp`, `quarter_lateral`, `toe_cap`, ...), so they need no
+ * per-model mesh list. Register one with:
+ *   SHOE_MODEL_MESHES.myModel = specMeshes(shoeConfigs.myModel)
+ * Check deliveries first with `pnpm models:validate`.
+ */
+export const SPEC_MESH_PREFIX = "spec:";
+const SPEC_PART_NAMES: Record<string, string> = {
+  vamp: "vamp",
+  toeCap: "toe_cap",
+  quarter: "quarter",
+  quarterOverlays: "quarter_overlay",
+  eyestays: "eyestay",
+  tongue: "tongue",
+  collar: "collar",
+  heelTab: "heel_tab",
+  heelCounter: "heel_counter",
+  mudguard: "mudguard",
+  foxing: "foxing",
+  saddle: "saddle",
+  laces: "laces",
+};
+export function specMeshes(partIds: string[]): Record<string, string[]> {
+  return Object.fromEntries(
+    partIds
+      .filter((id) => SPEC_PART_NAMES[id])
+      .map((id) => [id, [`${SPEC_MESH_PREFIX}${SPEC_PART_NAMES[id]}`]])
+  );
+}
+
 export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
   // PALERMO (/models/PALERMO.glb)
   palermo: {
@@ -1074,6 +1069,7 @@ export const PALERMO_SHOE: ShoeCatalogItem = {
   id: "palermo",
   name: "PALERMO",
   modelUrl: "/models/PALERMO.glb",
+  seamMapUrl: "/models/PALERMO.seams.json",
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("palermo"),
 };
@@ -1083,6 +1079,7 @@ export const SIENA_SHOE: ShoeCatalogItem = {
   id: "shoe-2",
   name: "SIENA",
   modelUrl: "/models/2.glb",
+  seamMapUrl: "/models/2.seams.json",
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("siena"),
 };
@@ -1091,6 +1088,7 @@ export const MILANO_SHOE: ShoeCatalogItem = {
   id: "shoe-3",
   name: "MILANO",
   modelUrl: "/models/3.glb",
+  seamMapUrl: "/models/3.seams.json",
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("milano"),
 };
@@ -1099,6 +1097,7 @@ export const VERONA_SHOE: ShoeCatalogItem = {
   id: "shoe-4",
   name: "VERONA",
   modelUrl: "/models/4.2.glb",
+  seamMapUrl: "/models/4.2.seams.json",
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("verona"),
 };
@@ -1106,6 +1105,9 @@ export const AQUA_SHOE: ShoeCatalogItem = {
   id: "shoe-5",
   name: "AQUA",
   modelUrl: "/models/5.glb",
+  liningMatchesPart: "collar",
+  liningKeepParts: ["laces", "vamp"],
+  seamMapUrl: "/models/5.seams.json",
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("aqua"),
 };

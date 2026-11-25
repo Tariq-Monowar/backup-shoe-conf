@@ -118,7 +118,7 @@ export default function MaterialPreviewCard({
             className="w-full h-full transition-transform duration-300 ease-out"
             style={{
               backgroundColor: (hasColorTint ? appliedColorHex : displaySwatch.swatchHex?.slice(0, 7)) || "#222222",
-              backgroundImage: displaySwatch.textureUrl ? `url(${displaySwatch.textureUrl})` : undefined,
+              backgroundImage: `url(${displaySwatch.albedoMap})`,
               backgroundSize:
                 displaySwatch.category === "Nubukleder"
                   ? "90px"

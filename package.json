@@ -3,17 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "next build --webpack",
-    "start": "next start",
-    "lint": "eslint"
+    "dev": "node init && next dev --webpack",
+    "build": "node init && next build --webpack",
+    "start": "node init && next start",
+    "lint": "eslint",
+    "textures:build": "python3 scripts/build-leather-maps.py",
+    "models:seams": "node --max-old-space-size=12000 scripts/build-part-seams.mjs",
+    "models:validate": "node --max-old-space-size=8192 scripts/validate-shoe-model.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@react-three/postprocessing": "3.2.2",
     "@types/three": "^0.187.0",
     "lucide-react": "^1.74.0",
     "next": "16.4.6",
+    "postprocessing": "^6.39.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "three": "^0.187.0"
