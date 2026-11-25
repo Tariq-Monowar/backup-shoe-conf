@@ -1,463 +1,121 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
+import React, { useEffect, useMemo, useState } from "react";
+import type * as THREE from "three";
+import type { ThreeEvent } from "@react-three/fiber";
 import { useGLTF, Html } from "@react-three/drei";
-import {
-  ShoeCatalogItem,
-  LEATHER_TYPES,
-  MATERIAL_REGISTRY,
-} from "@/data/customizerConfig";
-import {
-  getLeatherTexture,
-  getLeatherNormalTexture,
-  getGrayscaleLeatherTexture,
-  getOriginalLeatherTexture,
-  preloadInitialLeather,
-} from "./leatherTextureLoader";
-import { getProceduralTextures } from "./proceduralTextures";
-import { applyTriplanarMapping } from "./triplanarShader";
+import type { CustomizerPartState, ShoeCatalogItem, ShoePartConfig } from "@/data/customizerConfig";
+import { partFieldAt, useSeamMap } from "./partSeams";
+import { disposeShoeScene, forEachMesh, liningColorFor, logShoeMeshes, prepareShoeScene } from "./prepareShoeScene";
+import { findPartForMesh } from "./shoeParts";
+import { materialForSegment, meshData, setHighlight } from "./shoeMaterials";
+
+/** How long a part flashes after it is selected. */
+const HIGHLIGHT_MS = 250;
+
+type Selections = Record<string, CustomizerPartState>;
 
 interface DynamicShoeModelProps {
   shoeConfig: ShoeCatalogItem;
-  customizerState: Record<string, { materialId: string; colorHex: string }>;
+  customizerState: Selections;
   activePartId: string;
   onSelectPart: (partId: string) => void;
 }
 
-// Strict matching helper supporting professional 'shoe_' / 'mesh_' prefixes while transparently mapping underlying GLB nodes (including 'tripo_')
-function isMeshPartMatch(meshName: string, pattern: string): boolean {
-  // Normalize both by mapping tripo_ -> shoe_
-  const normMesh = meshName.toLowerCase().trim().replace(/^tripo_/, "shoe_");
-  const normPat = pattern.toLowerCase().trim().replace(/^tripo_/, "shoe_");
-  if (normMesh === normPat) return true;
-  if (normPat.startsWith("shoe_")) {
-    return (
-      normMesh === normPat ||
-      normMesh.startsWith(normPat + ".") ||
-      normMesh.startsWith(normPat + "_")
-    );
-  }
-  return normMesh.includes(normPat);
+const selectionFor = (part: ShoePartConfig, selections: Selections): CustomizerPartState =>
+  selections[part.id] ?? { materialId: part.defaultMaterialId, colorHex: part.defaultColorHex };
+
+/**
+ * The segment label under the pointer. On a smoothed part border both clipped
+ * copies are hit at the same depth; take the one whose part covers that pixel.
+ */
+function segmentLabelAt(event: ThreeEvent<MouseEvent>): string {
+  const nearest = event.intersections[0]?.distance ?? event.distance;
+  const hit =
+    event.intersections.find((h) => h.distance - nearest < 1e-4 && partFieldAt(h) >= 0) ??
+    event.intersections[0] ??
+    event;
+  return meshData(hit.object).segments?.[hit.face?.materialIndex ?? 0] ?? hit.object.name;
 }
 
-// Inner component that loads and renders the GLTF model
-function GLTFModelRenderer({
-  modelUrl,
+function ShoeModel({
   shoeConfig,
   customizerState,
-  pulsingPart,
+  highlightedPartId,
   onSelectPart,
 }: {
-  modelUrl: string;
   shoeConfig: ShoeCatalogItem;
-  customizerState: Record<string, { materialId: string; colorHex: string }>;
-  pulsingPart: string | null;
+  customizerState: Selections;
+  highlightedPartId: string | null;
   onSelectPart: (partId: string) => void;
 }) {
-  const { scene } = useGLTF(modelUrl);
+  const { scene } = useGLTF(shoeConfig.modelUrl);
+  const seamMap = useSeamMap(shoeConfig.seamMapUrl);
+  const shoeRoot = useMemo(() => prepareShoeScene(scene, seamMap), [scene, seamMap]);
+  const [clickedLabel, setClickedLabel] = useState<string | null>(null);
 
-  // Track dynamically clicked mesh for 250ms emissive feedback
-  const [clickedMeshName, setClickedMeshName] = useState<string | null>(null);
+  useEffect(() => () => disposeShoeScene(shoeRoot), [shoeRoot]);
 
-  // Compute bounding box and normalize scene ONCE to avoid re-renders / blinking
-  const normalizedScene = useMemo(() => {
-    if (!scene) return null;
-
-    // Clone scene so we don't mutate cached GLTF directly
-    const cloned = scene.clone(true);
-
-    const box = new THREE.Box3().setFromObject(cloned);
-    const size = new THREE.Vector3();
-    box.getSize(size);
-    const center = new THREE.Vector3();
-    box.getCenter(center);
-
-    // Normalize max dimension to ~2.2 units
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const scale = maxDim > 0 ? 2.2 / maxDim : 1;
-
-    // Center at (0, -0.05, 0)
-    cloned.scale.set(scale, scale, scale);
-    cloned.position.set(
-      -center.x * scale,
-      -0.05 - center.y * scale,
-      -center.z * scale
-    );
-
-    cloned.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-
-        // Anonymize internal generator mesh names so DevTools inspection displays clean, professional component names
-        if (mesh.name && mesh.name.toLowerCase().startsWith("tripo_")) {
-          mesh.name = mesh.name.replace(/^tripo_/i, "shoe_");
-        }
-
-        // Deep clone original material and store in userData so model color/textures can be restored anytime
-        const originalMat = Array.isArray(mesh.material)
-          ? mesh.material[0]
-          : mesh.material;
-        if (originalMat) {
-          if (originalMat.name && originalMat.name.toLowerCase().includes("tripo_")) {
-            originalMat.name = originalMat.name.replace(/tripo_/gi, "shoe_");
-          }
-          const savedMat = originalMat.clone();
-          savedMat.userData = { isOriginal: true };
-          mesh.userData.originalMaterial = savedMat;
-        }
-      }
-    });
-
-    return cloned;
-  }, [scene]);
-
-  // Preload initial active leather for zero-latency startup without blocking 100+ items
   useEffect(() => {
-    preloadInitialLeather();
-  }, []);
+    if (process.env.NODE_ENV !== "production") logShoeMeshes(shoeRoot, shoeConfig);
+  }, [shoeRoot, shoeConfig]);
 
-  // Mesh Inspection: Log meshes and materials once on mount
-  const hasLogged = useRef(false);
+  // Show every segment with its part's current leather and colour.
   useEffect(() => {
-    if (!normalizedScene || hasLogged.current) return;
-    hasLogged.current = true;
+    const { parts } = shoeConfig;
+    const liningColor = liningColorFor(shoeRoot, shoeConfig);
+    const clickedPartId = clickedLabel ? findPartForMesh(parts, clickedLabel)?.id : undefined;
 
-    console.group(
-      `%c👟 [3D Shoe Engine] Discovered Meshes in ${shoeConfig.name} (${modelUrl})`,
-      "background: #1A1A1A; color: #00E5FF; font-weight: bold; font-size: 12px; padding: 4px 8px; border-radius: 2px;"
-    );
+    forEachMesh(shoeRoot, (mesh) => {
+      const materials = meshData(mesh).segments.map((label, segment) => {
+        const part = findPartForMesh(parts, label);
+        const selection = part ? selectionFor(part, customizerState) : undefined;
+        // The lining takes the clean lining colour, except behind the listed parts.
+        const meshPartId = findPartForMesh(parts, meshData(mesh).segments[0])?.id;
+        const recolorLining = !(meshPartId && shoeConfig.liningKeepParts?.includes(meshPartId));
+        const material = materialForSegment(mesh, segment, part?.id, selection, shoeRoot, recolorLining ? liningColor : undefined);
 
-    const meshList: {
-      index: number;
-      meshName: string;
-      materialName: string;
-      vertices?: number;
-      mappedPart?: string;
-    }[] = [];
+        const highlighted =
+          label === clickedLabel || (part !== undefined && (part.id === highlightedPartId || part.id === clickedPartId));
+        setHighlight(material, highlighted);
+        return material;
+      });
 
-    let count = 0;
-    normalizedScene.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        const meshName = mesh.name || `(unnamed_${count + 1})`;
-        const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-        const matName = mat?.name || "(default_material)";
-
-        const matched = shoeConfig.parts.find((p) =>
-          p.meshNames.some((m) => isMeshPartMatch(meshName, m))
-        );
-
-        meshList.push({
-          index: ++count,
-          meshName,
-          materialName: matName,
-          vertices: mesh.geometry?.attributes?.position?.count,
-          mappedPart: matched ? matched.name : "(Unmapped — preserving embedded material)",
-        });
-      }
+      if (materials.some((m) => !m)) return; // mesh without a material: leave it as loaded
+      mesh.material = materials.length === 1 ? materials[0]! : (materials as THREE.Material[]);
     });
+  }, [shoeRoot, shoeConfig, customizerState, highlightedPartId, clickedLabel]);
 
-    if (meshList.length > 0) {
-      console.table(meshList);
-    }
-    console.groupEnd();
-  }, [normalizedScene, shoeConfig, modelUrl]);
+  const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    event.stopPropagation();
+    const label = segmentLabelAt(event);
 
-  // Dynamic Material & Color Binding (Updates existing materials in place for peak performance)
-  useEffect(() => {
-    if (!normalizedScene) return;
+    setClickedLabel(label);
+    setTimeout(() => setClickedLabel((current) => (current === label ? null : current)), HIGHLIGHT_MS);
 
-    normalizedScene.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        const meshName = (mesh.name || "").toLowerCase();
-
-        const matchedPart = shoeConfig.parts.find((p) =>
-          p.meshNames.some((m) => isMeshPartMatch(mesh.name || "", m))
-        );
-
-        const isClickedDirectly = clickedMeshName === mesh.name;
-        const isPartSelected = Boolean(matchedPart && pulsingPart === matchedPart.id);
-        const isPartOfClickedGroup = Boolean(
-          matchedPart &&
-            clickedMeshName &&
-            matchedPart.meshNames.some((m) => isMeshPartMatch(clickedMeshName, m))
-        );
-
-        const isPulsing = isClickedDirectly || isPartSelected || isPartOfClickedGroup;
-
-        if (matchedPart) {
-          const config = customizerState[matchedPart.id] || {
-            materialId: matchedPart.defaultMaterialId,
-            colorHex: matchedPart.defaultColorHex,
-          };
-
-          const isModelColor =
-            !config || config.colorHex === "model" || config.colorHex === "default";
-
-          const currentMat = Array.isArray(mesh.material)
-            ? mesh.material[0]
-            : mesh.material;
-
-          if (isModelColor) {
-            // Restore original model material (authentic model color & baked texture from GLB)
-            if (mesh.userData.originalMaterial) {
-              const orig = mesh.userData.originalMaterial as THREE.Material;
-              if (currentMat?.userData?.isCustom) {
-                mesh.material = orig.clone();
-              }
-            }
-            const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-            if (mat && "emissive" in mat && (mat as any).emissive) {
-              (mat as any).emissive.set(isPulsing ? "#00E5FF" : "#000000");
-              (mat as any).emissiveIntensity = isPulsing ? 0.45 : 0.0;
-            }
-          } else {
-            // Apply Leather / Pattern Material + Selected Color
-            const isDirectTexture =
-              config.colorHex === "original" ||
-              config.colorHex === "texture" ||
-              !config.colorHex;
-
-            // Dynamically match active leather from LEATHER_TYPES (e.g. rosso, marrone, etc.)
-            const matchingLeather =
-              LEATHER_TYPES.find((l) => l.id === config.materialId) ||
-              LEATHER_TYPES[0];
-
-            if (matchingLeather) {
-              const isColorOnly =
-                !matchingLeather.textureUrl || matchingLeather.textureUrl.trim() === "";
-
-              // Determine target color:
-              // - If user explicitly selected a palette color: use config.colorHex!
-              // - If isDirectTexture: use matchingLeather.swatchHex (the authentic color of this leather item)
-              const hasExplicitCustomColor =
-                !isDirectTexture &&
-                Boolean(config.colorHex && config.colorHex !== "model" && config.colorHex !== "original");
-
-              const targetColor = hasExplicitCustomColor
-                ? config.colorHex
-                : (matchingLeather.swatchHex || "#FFFFFF");
-
-              // For textured leathers, use the authentic leather texture
-              const texture = isColorOnly
-                ? null
-                : getLeatherTexture(matchingLeather, () => {
-                    if (mesh.material) {
-                      (mesh.material as THREE.Material).needsUpdate = true;
-                    }
-                  });
-
-              const effectiveBumpScale = isColorOnly ? 0 : (matchingLeather.bumpScale || 0.05);
-              const isSoftvelour = matchingLeather.category === "Softvelour Leder";
-              const isNubuk = matchingLeather.category === "Nubukleder";
-              const isHirschleder = matchingLeather.category === "Hirschleder";
-              // Seamless bump mapping without normal map chart seams
-              const normalTex = null;
-
-              if (
-                mesh.material instanceof THREE.MeshPhysicalMaterial &&
-                currentMat?.userData?.isCustom
-              ) {
-                mesh.material.map = texture || null;
-                mesh.material.bumpMap = texture || null;
-                mesh.material.bumpScale = isSoftvelour
-                  ? 0.020
-                  : isNubuk
-                  ? 0.016
-                  : isHirschleder
-                  ? 0.014
-                  : effectiveBumpScale;
-                mesh.material.normalMap = null;
-                mesh.material.color.set(targetColor);
-                mesh.material.roughness = matchingLeather.roughness;
-                mesh.material.metalness = matchingLeather.metalness ?? 0.0;
-                if (isSoftvelour) {
-                  mesh.material.sheen = 0.28;
-                  mesh.material.sheenRoughness = 0.88;
-                  mesh.material.sheenColor = new THREE.Color(targetColor);
-                } else if (isNubuk) {
-                  // Nubuck directional sanded nap sheen (fine, velvety, subtle angle shift)
-                  mesh.material.sheen = 0.45;
-                  mesh.material.sheenRoughness = 0.78;
-                  mesh.material.sheenColor = new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.22);
-                } else if (isHirschleder) {
-                  // Deerskin supple satin sheen: subtle, soft highlight catch on the natural grain
-                  mesh.material.sheen = 0.30;
-                  mesh.material.sheenRoughness = 0.55;
-                  mesh.material.sheenColor = new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.15);
-                } else {
-                  mesh.material.sheen = 0;
-                }
-                mesh.material.emissive.set(isPulsing ? "#00E5FF" : "#000000");
-                mesh.material.emissiveIntensity = isPulsing ? 0.45 : 0.0;
-                if (texture) {
-                  const triplanarScale = matchingLeather.repeat?.[0] ? matchingLeather.repeat[0] * 0.95 : 3.8;
-                  applyTriplanarMapping(mesh.material, triplanarScale);
-                }
-                mesh.material.needsUpdate = true;
-              } else {
-                const customMat = new THREE.MeshPhysicalMaterial({
-                  map: texture || undefined,
-                  bumpMap: texture || undefined,
-                  bumpScale: isSoftvelour
-                    ? 0.020
-                    : isNubuk
-                    ? 0.016
-                    : isHirschleder
-                    ? 0.014
-                    : effectiveBumpScale,
-                  normalMap: undefined,
-                  color: new THREE.Color(targetColor),
-                  roughness: matchingLeather.roughness,
-                  metalness: matchingLeather.metalness ?? 0.0,
-                  sheen: isSoftvelour
-                    ? 0.28
-                    : isNubuk
-                    ? 0.45
-                    : isHirschleder
-                    ? 0.30
-                    : 0.0,
-                  sheenRoughness: isSoftvelour
-                    ? 0.88
-                    : isNubuk
-                    ? 0.78
-                    : isHirschleder
-                    ? 0.55
-                    : 1.0,
-                  sheenColor: isSoftvelour
-                    ? new THREE.Color(targetColor)
-                    : isNubuk
-                    ? new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.22)
-                    : isHirschleder
-                    ? new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.15)
-                    : undefined,
-                  emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
-                  emissiveIntensity: isPulsing ? 0.45 : 0.0,
-                });
-                if (texture) {
-                  const triplanarScale = matchingLeather.repeat?.[0] ? matchingLeather.repeat[0] * 0.95 : 3.8;
-                  applyTriplanarMapping(customMat, triplanarScale);
-                }
-                customMat.userData = { isCustom: true };
-                mesh.material = customMat;
-              }
-            } else {
-              // Fallback / expandable materials
-              const matDef =
-                MATERIAL_REGISTRY[config.materialId] ||
-                MATERIAL_REGISTRY.rosso;
-              const { map, bumpMap, bumpScale } = getProceduralTextures(matDef);
-
-              if (
-                mesh.material instanceof THREE.MeshStandardMaterial &&
-                currentMat?.userData?.isCustom
-              ) {
-                mesh.material.map = map;
-                mesh.material.bumpMap = bumpMap;
-                mesh.material.bumpScale = bumpScale;
-                mesh.material.color.set(config.colorHex);
-                mesh.material.roughness = matDef.roughness;
-                mesh.material.metalness = matDef.metalness;
-                mesh.material.normalMap = null;
-                mesh.material.emissive.set(isPulsing ? "#00E5FF" : "#000000");
-                mesh.material.emissiveIntensity = isPulsing ? 0.45 : 0.0;
-                mesh.material.needsUpdate = true;
-              } else {
-                const customMat = new THREE.MeshStandardMaterial({
-                  map: map || undefined,
-                  bumpMap: bumpMap || undefined,
-                  bumpScale,
-                  color: new THREE.Color(config.colorHex),
-                  roughness: matDef.roughness,
-                  metalness: matDef.metalness,
-                  emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
-                  emissiveIntensity: isPulsing ? 0.45 : 0.0,
-                });
-                customMat.userData = { isCustom: true };
-                mesh.material = customMat;
-              }
-            }
-          }
-        } else {
-          // Unmapped mesh: preserve original embedded material, handle pulse
-          const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-          if (mat && "emissive" in mat && (mat as any).emissive) {
-            (mat as any).emissive.set(isPulsing ? "#00E5FF" : "#000000");
-            (mat as any).emissiveIntensity = isPulsing ? 0.45 : 0.0;
-          }
-        }
-      }
-    });
-  }, [normalizedScene, customizerState, pulsingPart, clickedMeshName, shoeConfig]);
-
-  // Click-to-Identify Handler
-  const handlePointerDown = (e: any) => {
-    e.stopPropagation();
-    const mesh = e.object as THREE.Mesh;
-    if (!mesh || !mesh.isMesh) return;
-
-    const meshName = mesh.name || "(unnamed_mesh)";
-    const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-    const matName = mat?.name || "(default_material)";
-
-    console.log(
-      `%c🎯 [3D Mesh Clicked] Mesh: "${meshName}" | Material: "${matName}"`,
-      "background: #111; color: #00E5FF; font-size: 12px; font-weight: bold; padding: 3px 6px; border-left: 3px solid #00E5FF;"
-    );
-
-    setClickedMeshName(meshName);
-    setTimeout(() => {
-      setClickedMeshName((current) => (current === meshName ? null : current));
-    }, 250);
-
-    const matchedPart = shoeConfig.parts.find((p) =>
-      p.meshNames.some((m) => isMeshPartMatch(meshName, m))
-    );
-    if (matchedPart) {
-      onSelectPart(matchedPart.id);
-    }
+    const part = findPartForMesh(shoeConfig.parts, label);
+    if (part) onSelectPart(part.id);
   };
 
-  if (!normalizedScene) return null;
-
-  return (
-    <primitive
-      object={normalizedScene}
-      onClick={handlePointerDown}
-    />
-  );
+  return <primitive object={shoeRoot} onClick={handleClick} />;
 }
 
-// Fallback boundary to cleanly handle 3D model loading issues
-class GLTFErrorBoundary extends React.Component<
-  {
-    fallback: React.ReactNode;
-    children: React.ReactNode;
-  },
-  { hasError: boolean; errorMsg?: string }
+class ModelErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
 > {
-  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
+  state = { hasError: false };
 
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, errorMsg: error?.message };
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
   componentDidCatch(error: unknown) {
-    console.warn("GLTF Model loading issue:", error);
+    console.warn("GLTF model failed to load:", error);
   }
 
   render() {
-    if (this.state.hasError) {
-      return this.props.fallback;
-    }
-    return this.props.children;
+    return this.state.hasError ? this.props.fallback : this.props.children;
   }
 }
 
@@ -467,21 +125,18 @@ export default function DynamicShoeModel({
   activePartId,
   onSelectPart,
 }: DynamicShoeModelProps) {
-  const [pulsingPart, setPulsingPart] = useState<string | null>(null);
+  // A part picked in the bottom dock flashes until its timer marks it expired.
+  const [expiredHighlight, setExpiredHighlight] = useState<string | null>(null);
+  const highlightedPartId = activePartId && activePartId !== expiredHighlight ? activePartId : null;
 
-  // Emissive pulse for 250ms when part is selected from bottom dock
   useEffect(() => {
-    if (activePartId) {
-      setPulsingPart(activePartId);
-      const timer = setTimeout(() => {
-        setPulsingPart(null);
-      }, 250);
-      return () => clearTimeout(timer);
-    }
+    if (!activePartId) return;
+    const timer = setTimeout(() => setExpiredHighlight(activePartId), HIGHLIGHT_MS);
+    return () => clearTimeout(timer);
   }, [activePartId]);
 
   return (
-    <GLTFErrorBoundary
+    <ModelErrorBoundary
       key={shoeConfig.modelUrl}
       fallback={
         <Html center>
@@ -496,16 +151,14 @@ export default function DynamicShoeModel({
         </Html>
       }
     >
-      <GLTFModelRenderer
-        modelUrl={shoeConfig.modelUrl}
+      <ShoeModel
         shoeConfig={shoeConfig}
         customizerState={customizerState}
-        pulsingPart={pulsingPart}
+        highlightedPartId={highlightedPartId}
         onSelectPart={onSelectPart}
       />
-    </GLTFErrorBoundary>
+    </ModelErrorBoundary>
   );
 }
 
-// Preload PALERMO.glb into cache for instantaneous loading
 useGLTF.preload("/models/PALERMO.glb");
