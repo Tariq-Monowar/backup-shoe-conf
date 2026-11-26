@@ -1,8 +1,10 @@
 "use client";
 
-import React, { Suspense } from "react";
-import { Canvas } from "@react-three/fiber";
+import React, { Suspense, useEffect } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, ContactShadows, Html } from "@react-three/drei";
+import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { ShoeCatalogItem } from "@/data/customizerConfig";
 import DynamicShoeModel from "./DynamicShoeModel";
 
@@ -11,6 +13,27 @@ interface CustomizerCanvasProps {
   customizerState: Record<string, { materialId: string; colorHex: string }>;
   activePartId: string;
   onSelectPart: (partId: string) => void;
+}
+
+function StudioEnvironment() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    pmrem.compileEquirectangularShader();
+    const room = new RoomEnvironment();
+    const envMap = pmrem.fromScene(room, 0.04).texture;
+    scene.environment = envMap;
+    scene.environmentIntensity = 0.30;
+
+    return () => {
+      scene.environment = null;
+      envMap.dispose();
+      pmrem.dispose();
+      room.dispose();
+    };
+  }, [gl, scene]);
+
+  return null;
 }
 
 function CanvasLoader() {
@@ -37,21 +60,27 @@ export default function CustomizerCanvas({
       <Canvas
         shadows
         dpr={[1, 2]}
+        gl={{
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.0,
+        }}
         camera={{ position: [2.2, 0.85, 2.6], fov: 34 }}
         className="w-full h-full"
       >
-        {/* Studio Lighting */}
-        <ambientLight intensity={0.75} />
+        {/* Physical Studio Environment for natural PBR reflections */}
+        <StudioEnvironment />
+
+        {/* Studio Lighting - Balanced key and fill for deep rich leather tones */}
+        <ambientLight intensity={0.35} />
         <directionalLight
-          position={[5, 8, 5]}
-          intensity={1.2}
+          position={[5, 7, 5]}
+          intensity={0.95}
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
           shadow-bias={-0.0001}
         />
-        <directionalLight position={[-5, 4, -4]} intensity={0.5} />
-        <directionalLight position={[0, -2, 2]} intensity={0.3} />
+        <directionalLight position={[-4, 3, -3]} intensity={0.25} />
 
         {/* Soft Contact Ground Shadow directly under the shoe floor */}
         <ContactShadows
