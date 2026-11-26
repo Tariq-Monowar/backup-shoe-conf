@@ -273,24 +273,23 @@ function GLTFModelRenderer({
                   : effectiveBumpScale;
                 mesh.material.normalMap = null;
                 mesh.material.color.set(targetColor);
+                mesh.material.transparent = false;
+                mesh.material.opacity = 1.0;
+                mesh.material.depthWrite = true;
                 mesh.material.roughness = matchingLeather.roughness;
                 mesh.material.metalness = matchingLeather.metalness ?? 0.0;
+                const baseCol = new THREE.Color(targetColor);
+
                 if (isSoftvelour) {
-                  mesh.material.sheen = 0.28;
-                  mesh.material.sheenRoughness = 0.88;
-                  mesh.material.sheenColor = new THREE.Color(targetColor);
+                  mesh.material.sheen = 0.22;
+                  mesh.material.sheenRoughness = 0.85;
+                  mesh.material.sheenColor = baseCol;
                 } else if (isNubuk) {
-                  // Nubuck directional sanded nap sheen (fine, velvety, subtle angle shift)
-                  mesh.material.sheen = 0.45;
-                  mesh.material.sheenRoughness = 0.78;
-                  mesh.material.sheenColor = new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.22);
-                } else if (isHirschleder) {
-                  // Deerskin supple satin sheen: subtle, soft highlight catch on the natural grain
-                  mesh.material.sheen = 0.30;
-                  mesh.material.sheenRoughness = 0.55;
-                  mesh.material.sheenColor = new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.15);
+                  mesh.material.sheen = 0.18;
+                  mesh.material.sheenRoughness = 0.80;
+                  mesh.material.sheenColor = baseCol;
                 } else {
-                  mesh.material.sheen = 0;
+                  mesh.material.sheen = 0.0;
                 }
                 mesh.material.emissive.set(isPulsing ? "#00E5FF" : "#000000");
                 mesh.material.emissiveIntensity = isPulsing ? 0.45 : 0.0;
@@ -300,6 +299,8 @@ function GLTFModelRenderer({
                 }
                 mesh.material.needsUpdate = true;
               } else {
+                const baseCol = new THREE.Color(targetColor);
+
                 const customMat = new THREE.MeshPhysicalMaterial({
                   map: texture || undefined,
                   bumpMap: texture || undefined,
@@ -312,28 +313,23 @@ function GLTFModelRenderer({
                     : effectiveBumpScale,
                   normalMap: undefined,
                   color: new THREE.Color(targetColor),
+                  transparent: false,
+                  opacity: 1.0,
+                  depthWrite: true,
                   roughness: matchingLeather.roughness,
                   metalness: matchingLeather.metalness ?? 0.0,
                   sheen: isSoftvelour
-                    ? 0.28
+                    ? 0.22
                     : isNubuk
-                    ? 0.45
-                    : isHirschleder
-                    ? 0.30
+                    ? 0.18
                     : 0.0,
                   sheenRoughness: isSoftvelour
-                    ? 0.88
+                    ? 0.85
                     : isNubuk
-                    ? 0.78
-                    : isHirschleder
-                    ? 0.55
+                    ? 0.80
                     : 1.0,
-                  sheenColor: isSoftvelour
-                    ? new THREE.Color(targetColor)
-                    : isNubuk
-                    ? new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.22)
-                    : isHirschleder
-                    ? new THREE.Color(targetColor).lerp(new THREE.Color("#FFFFFF"), 0.15)
+                  sheenColor: (isSoftvelour || isNubuk)
+                    ? baseCol
                     : undefined,
                   emissive: new THREE.Color(isPulsing ? "#00E5FF" : "#000000"),
                   emissiveIntensity: isPulsing ? 0.45 : 0.0,
