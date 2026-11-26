@@ -943,6 +943,8 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
       "laces_6",
       "laces_7",
     ],
+    midsole: ["tripo_part_new_1"],
+    outsole: ["tripo_part_0"]
   },
 
   // SIENA (/models/2.glb) - 19 isolated mesh nodes
@@ -966,6 +968,8 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
     toeCap: ["shoe_part_11"],
     toeBox: ["shoe_part_14"],
     laces: ["shoe_part_1"],
+    upper_sole: ["tripo_part_0"],
+    outsole: ["tripo_part_new_1"]
   },
 
   // VERONA (/models/4.1.glb)
@@ -1010,8 +1014,10 @@ export const shoeConfigs: Record<string, string[]> = {
     "laces",
     "eyestays",
     "heelTab",
+    "midsole",
+    "outsole"
   ],
-  milano: ["quarter", "collar", "quarterOverlays", "quarterOverlays", "saddle", "toeCap", "toeBox", "laces"],
+  milano: ["quarter", "collar", "quarterOverlays", "quarterOverlays", "saddle", "toeCap", "toeBox", "laces", "upper_sole", "outsole"],
   siena: ["vamp", "toeCap", "laces", "quarter", "quarterOverlays", "collar", "mudguard"],
   verona: ["shoeEyestay", "toeCap", "backStay", "quarter", "quarterOverlays", "tongue", "laces", "heelCounter"],
   aqua: ["vamp", "overlay", "quarter", "quarterOverlay", "quarterPanel", "collar", "laces"],
@@ -1110,6 +1116,21 @@ export const AQUA_SHOE: ShoeCatalogItem = {
   parts: getModelParts("aqua"),
 };
 
+export const GARMISCH: ShoeCatalogItem = {
+  id: "shoe-6",
+  name: "GARMISCH",
+  modelUrl: "/models/6.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  parts: getModelParts("garmishch")
+}
+export const SNEAKER7: ShoeCatalogItem = {
+  id: "shoe-7",
+  name: "SNEAKER 7",
+  modelUrl: "/models/7.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  parts: getModelParts("sneaker7")
+}
+
 // PALERMO is the active default model
 export const DEFAULT_SHOE: ShoeCatalogItem = PALERMO_SHOE;
 
@@ -1119,6 +1140,8 @@ export const SHOE_CATALOG: ShoeCatalogItem[] = [
   MILANO_SHOE,
   VERONA_SHOE,
   AQUA_SHOE,
+  GARMISCH,
+  SNEAKER7
 ];
 
 export function getShoeConfigById(id: string): ShoeCatalogItem {
