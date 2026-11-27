@@ -875,6 +875,21 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
       "quarteroverlays",
     ],
   },
+  overlay: {
+    id: "overlay",
+    name: "OVERLAY",
+    meshNames: ["overlay", "mesh_overlay", "Overlay"],
+  },
+  quarterOverlay: {
+    id: "quarterOverlay",
+    name: "QUARTER OVERLAY",
+    meshNames: ["quarterOverlay", "quarter_overlay", "quarteroverlay"],
+  },
+  quarterPanel: {
+    id: "quarterPanel",
+    name: "QUARTER PANEL",
+    meshNames: ["quarterPanel", "quarter_panel", "quarterpanel"],
+  },
   foxing: {
     id: "foxing",
     name: "FOXING",
@@ -992,6 +1007,14 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
     collar: ["shoe_part_new_4"],
     laces: ["shoe_part_6"],
   },
+  side_zip_high_top_sneaker: {
+    vamp: ["tripo_part_2"],
+    toeCap: ["tripo_part_9", "tripo_part_13"],
+    quarter: ["shoe_part_0"],
+    quarterOverlay: ["tripo_part_new_0", "tripo_part_new_1"],
+    heelCounter: ["tripo_part_6"],
+    laces: ["tripo_part_10"],
+  },
 };
 
 // Aliases for shoe catalog IDs
@@ -999,6 +1022,10 @@ SHOE_MODEL_MESHES["shoe-2"] = SHOE_MODEL_MESHES.siena;
 SHOE_MODEL_MESHES["shoe-3"] = SHOE_MODEL_MESHES.milano;
 SHOE_MODEL_MESHES["shoe-4"] = SHOE_MODEL_MESHES.verona;
 SHOE_MODEL_MESHES["shoe-5"] = SHOE_MODEL_MESHES.aqua;
+SHOE_MODEL_MESHES["shoe-7"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
+SHOE_MODEL_MESHES["7"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
+SHOE_MODEL_MESHES["sneaker7"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
+SHOE_MODEL_MESHES["side-zip-high-top-sneaker"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
 
 // =========================================================================
 // 3. Model Configuration Schema (Active Editable Parts per Model)
@@ -1021,6 +1048,14 @@ export const shoeConfigs: Record<string, string[]> = {
   siena: ["vamp", "toeCap", "laces", "quarter", "quarterOverlays", "collar", "mudguard"],
   verona: ["shoeEyestay", "toeCap", "backStay", "quarter", "quarterOverlays", "tongue", "laces", "heelCounter"],
   aqua: ["vamp", "overlay", "quarter", "quarterOverlay", "quarterPanel", "collar", "laces"],
+  side_zip_high_top_sneaker: [
+    "vamp",
+    "toeCap",
+    "quarter",
+    "quarterOverlay",
+    "heelCounter",
+    "laces",
+  ],
 };
 
 // Aliases for product catalog IDs
@@ -1028,6 +1063,7 @@ shoeConfigs["shoe-2"] = shoeConfigs.siena;
 shoeConfigs["shoe-3"] = shoeConfigs.milano;
 shoeConfigs["shoe-4"] = shoeConfigs.verona;
 shoeConfigs["shoe-5"] = shoeConfigs.aqua;
+shoeConfigs["shoe-7"] = shoeConfigs.side_zip_high_top_sneaker;
 
 /**
  * Returns the dynamic list of editable parts strictly configured for the given model ID,
@@ -1125,11 +1161,11 @@ export const GARMISCH: ShoeCatalogItem = {
 }
 export const SNEAKER7: ShoeCatalogItem = {
   id: "shoe-7",
-  name: "SNEAKER 7",
+  name: "Side-Zip High-Top Sneaker",
   modelUrl: "/models/7.glb",
   initialCameraPosition: [2.4, 1.2, 2.8],
-  parts: getModelParts("sneaker7")
-}
+  parts: getModelParts("shoe-7"),
+};
 
 // PALERMO is the active default model
 export const DEFAULT_SHOE: ShoeCatalogItem = PALERMO_SHOE;
@@ -1148,7 +1184,13 @@ export function getShoeConfigById(id: string): ShoeCatalogItem {
   const normId = (id || "palermo").toLowerCase().trim();
   const found =
     SHOE_CATALOG.find((s) => s.id.toLowerCase() === normId) ||
+    SHOE_CATALOG.find((s) => s.id.toLowerCase() === `shoe-${normId}`) ||
     SHOE_CATALOG.find((s) => s.name.toLowerCase() === normId) ||
+    SHOE_CATALOG.find(
+      (s) =>
+        s.name.toLowerCase().replace(/[\s-_]+/g, "") ===
+        normId.replace(/[\s-_]+/g, "")
+    ) ||
     PALERMO_SHOE;
 
   // Ensure parts are dynamically resolved strictly for this model
