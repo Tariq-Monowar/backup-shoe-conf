@@ -985,31 +985,6 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
     name: "OUTSOLE",
     meshNames: ["outsole"],
   },
-  straps: {
-    id: "straps",
-    name: "STRAPS",
-    meshNames: ["strap"],
-  },
-  strapLoops: {
-    id: "strapLoops",
-    name: "STRAP LOOPS",
-    meshNames: ["loop"],
-  },
-  sideStripes: {
-    id: "sideStripes",
-    name: "SIDE STRIPES",
-    meshNames: ["stripe"],
-  },
-  welt: {
-    id: "welt",
-    name: "WELT",
-    meshNames: ["welt"],
-  },
-  soleStripe: {
-    id: "soleStripe",
-    name: "SOLE STRIPE",
-    meshNames: ["sole_stripe"],
-  },
 };
 
 // =========================================================================
@@ -1122,24 +1097,6 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
     midsole: ["tripo_part_5"],
     outsole: ["tripo_part_1"],
   },
-  // ORTHOPEDIC HIGH-TOP (/models/9.glb) – Meshy model sliced in Blender into 24 meshes
-  orthopedic_high_top: {
-    toeCap: ["Ortho_Toe_Cap"],
-    vamp: ["Ortho_Vamp_Band"],
-    quarter: ["Ortho_Upper"],
-    heelCounter: ["Ortho_Heel_Panel"],
-    collar: ["Ortho_Collar"],
-    tongue: ["Ortho_Tongue"],
-    straps: ["Ortho_Strap_1", "Ortho_Strap_2", "Ortho_Strap_3", "Ortho_Strap_4"],
-    strapLoops: ["Ortho_Loop_1", "Ortho_Loop_2", "Ortho_Loop_3", "Ortho_Loop_4"],
-    sideStripes: ["Ortho_Stripe_Lat_1", "Ortho_Stripe_Lat_2", "Ortho_Stripe_Med_1", "Ortho_Stripe_Med_2"],
-    lining: ["Ortho_Lining"],
-    insole: ["Ortho_Insole"],
-    welt: ["Ortho_Welt"],
-    midsole: ["Ortho_Midsole"],
-    soleStripe: ["Ortho_Sole_Stripe"],
-    outsole: ["Ortho_Outsole"],
-  },
 };
 
 // Aliases for shoe catalog IDs
@@ -1152,7 +1109,6 @@ SHOE_MODEL_MESHES["7"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
 SHOE_MODEL_MESHES["sneaker7"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
 SHOE_MODEL_MESHES["side-zip-high-top-sneaker"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
 SHOE_MODEL_MESHES["shoe-8"] = SHOE_MODEL_MESHES.classic_sneaker;
-SHOE_MODEL_MESHES["shoe-9"] = SHOE_MODEL_MESHES.orthopedic_high_top;
 
 // =========================================================================
 // 3. Model Configuration Schema (Active Editable Parts per Model)
@@ -1204,23 +1160,6 @@ export const shoeConfigs: Record<string, string[]> = {
     "midsole",
     "outsole",
   ],
-  orthopedic_high_top: [
-    "toeCap",
-    "vamp",
-    "quarter",
-    "heelCounter",
-    "collar",
-    "tongue",
-    "straps",
-    "strapLoops",
-    "sideStripes",
-    "lining",
-    "insole",
-    "welt",
-    "midsole",
-    "soleStripe",
-    "outsole",
-  ],
 };
 
 // Aliases for product catalog IDs
@@ -1230,7 +1169,6 @@ shoeConfigs["shoe-4"] = shoeConfigs.verona;
 shoeConfigs["shoe-5"] = shoeConfigs.aqua;
 shoeConfigs["shoe-7"] = shoeConfigs.side_zip_high_top_sneaker;
 shoeConfigs["shoe-8"] = shoeConfigs.classic_sneaker;
-shoeConfigs["shoe-9"] = shoeConfigs.orthopedic_high_top;
 
 /**
  * Returns the dynamic list of editable parts strictly configured for the given model ID,
@@ -1342,14 +1280,6 @@ export const CLASSIC_SNEAKER: ShoeCatalogItem = {
   parts: getModelParts("shoe-8"),
 };
 
-export const ORTHOPEDIC_HIGH_TOP: ShoeCatalogItem = {
-  id: "shoe-9",
-  name: "ORTHOPEDIC HIGH-TOP",
-  modelUrl: "/models/9.glb",
-  initialCameraPosition: [2.4, 1.2, 2.8],
-  parts: getModelParts("shoe-9"),
-};
-
 // PALERMO is the active default model
 export const DEFAULT_SHOE: ShoeCatalogItem = PALERMO_SHOE;
 
@@ -1362,7 +1292,6 @@ export const SHOE_CATALOG: ShoeCatalogItem[] = [
   GARMISCH,
   SNEAKER7,
   CLASSIC_SNEAKER,
-  ORTHOPEDIC_HIGH_TOP,
 ];
 
 export function getShoeConfigById(id: string): ShoeCatalogItem {

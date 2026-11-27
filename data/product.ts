@@ -315,41 +315,6 @@ export const PRODUCTS_LIST: ProductData[] = [
       { label: "Handcrafted In", value: "Veneto, Italy" },
     ],
   },
-  {
-    id: "shoe-9",
-    name: "ORTHOPEDIC HIGH-TOP",
-    subtitle: "SUPPORTIVE HIGH-TOP WITH FOUR STRAPS - UNISEX",
-    price: 480,
-    formattedPrice: "$480",
-    currency: "$",
-    thumbnail: "/images/9.jpeg",
-    shoeConfigId: "shoe-9",
-    navigation: ["MEN", "WOMEN", "KIDS", "SPORTS BRANDS"],
-    defaultRegion: "EU",
-    defaultSize: "40",
-    sizeRegions: COMMON_SIZES,
-    media: [
-      {
-        id: "orthopedic-high-top-hero",
-        type: "image",
-        label: "Orthopedic High-Top Studio Profile",
-        thumbnailLabel: "Side Profile",
-        src: "/images/9.jpeg",
-        alt: "Black orthopedic high-top shoe with four hook-and-loop straps and white side stripes",
-      },
-    ],
-    description: [
-      "A supportive high-top with a firm heel and four hook-and-loop straps, so it closes evenly over the whole instep without laces. A padded collar holds the ankle.",
-      "Every part can be configured on its own: toe cap, vamp, upper, heel panel, collar, tongue, straps, strap loops, side stripes, lining, insole, welt, midsole, sole stripe and outsole.",
-    ],
-    specifications: [
-      { label: "Upper", value: "Smooth calf leather, configurable per panel" },
-      { label: "Closure", value: "Four hook-and-loop straps" },
-      { label: "Collar", value: "Padded ankle collar" },
-      { label: "Sole", value: "Rubber outsole with contrast stripe" },
-      { label: "Handcrafted In", value: "Veneto, Italy" },
-    ],
-  },
 ];
 
 // Active default product
