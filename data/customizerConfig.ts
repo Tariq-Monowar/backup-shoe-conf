@@ -965,6 +965,26 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
     name: "INSOLE",
     meshNames: ["insole"],
   },
+  eyestayGuard: {
+    id: "eyestayGuard",
+    name: "EYESTAYS & TOE GUARD",
+    meshNames: ["eyestay_guard"],
+  },
+  zipper: {
+    id: "zipper",
+    name: "ZIPPERS",
+    meshNames: ["zipper", "zip"],
+  },
+  midsole: {
+    id: "midsole",
+    name: "MIDSOLE",
+    meshNames: ["midsole"],
+  },
+  outsole: {
+    id: "outsole",
+    name: "OUTSOLE",
+    meshNames: ["outsole"],
+  },
 };
 
 // =========================================================================
@@ -1059,13 +1079,23 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
     insole: ["Sneaker_Insole"],
     sole: ["Sneaker_Sole"],
   },
+  // SIDE-ZIP HIGH-TOP SNEAKER (/models/7.glb) – 26 mesh nodes
   side_zip_high_top_sneaker: {
-    vamp: ["tripo_part_2"],
-    toeCap: ["tripo_part_9", "tripo_part_13"],
-    quarter: ["shoe_part_0"],
-    quarterOverlay: ["tripo_part_new_0", "tripo_part_new_1"],
+    toeCap: ["tripo_part_9"], // toe box
+    eyestayGuard: ["tripo_part_2"], // lace stay + guard around the toe
+    tongue: ["tripo_part_13"],
+    quarter: ["tripo_part_0"], // side panels + collar
+    quarterOverlay: ["tripo_part_new_0", "tripo_part_new_1"], // low side strips
     heelCounter: ["tripo_part_6"],
+    zipper: ["tripo_part_4", "tripo_part_8"], // lateral + medial zip
     laces: ["tripo_part_10"],
+    eyelets: [
+      "tripo_part_16", "tripo_part_17", "tripo_part_18", "tripo_part_19", "tripo_part_21",
+      "tripo_part_22", "tripo_part_23", "tripo_part_24", "tripo_part_25", "tripo_part_26",
+      "tripo_part_27", "tripo_part_28", "tripo_part_29", "tripo_part_30",
+    ],
+    midsole: ["tripo_part_5"],
+    outsole: ["tripo_part_1"],
   },
 };
 
@@ -1118,12 +1148,17 @@ export const shoeConfigs: Record<string, string[]> = {
     "sole",
   ],
   side_zip_high_top_sneaker: [
-    "vamp",
     "toeCap",
+    "eyestayGuard",
+    "tongue",
     "quarter",
     "quarterOverlay",
     "heelCounter",
+    "zipper",
     "laces",
+    "eyelets",
+    "midsole",
+    "outsole",
   ],
 };
 
@@ -1231,7 +1266,7 @@ export const GARMISCH: ShoeCatalogItem = {
 }
 export const SNEAKER7: ShoeCatalogItem = {
   id: "shoe-7",
-  name: "Side-Zip High-Top Sneaker",
+  name: "SIDE-ZIP HIGH-TOP SNEAKER",
   modelUrl: "/models/7.glb",
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("shoe-7"),
