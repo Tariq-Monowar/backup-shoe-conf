@@ -1010,12 +1010,9 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
   side_zip_high_top_sneaker: {
     vamp: ["tripo_part_2"],
     toeCap: ["tripo_part_9", "tripo_part_13"],
-    overlay: ["shoe_part_9"],
     quarter: ["shoe_part_0"],
     quarterOverlay: ["tripo_part_new_0", "tripo_part_new_1"],
     heelCounter: ["tripo_part_6"],
-    quarterPanel: [],
-    collar: [],
     laces: ["tripo_part_10"],
   },
 };
@@ -1054,12 +1051,9 @@ export const shoeConfigs: Record<string, string[]> = {
   side_zip_high_top_sneaker: [
     "vamp",
     "toeCap",
-    "overlay",
     "quarter",
     "quarterOverlay",
     "heelCounter",
-    "quarterPanel",
-    "collar",
     "laces",
   ],
 };
