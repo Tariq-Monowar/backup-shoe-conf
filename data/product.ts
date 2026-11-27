@@ -280,6 +280,40 @@ export const PRODUCTS_LIST: ProductData[] = [
       { label: "Handcrafted In", value: "Veneto, Italy" },
     ],
   },
+  {
+    id: "shoe-8",
+    name: "CLASSIC SNEAKER",
+    subtitle: "CLEAN WHITE COURT SNEAKER - UNISEX",
+    price: 450,
+    formattedPrice: "$450",
+    currency: "$",
+    thumbnail: "/images/8.jpeg",
+    shoeConfigId: "shoe-8",
+    navigation: ["MEN", "WOMEN", "KIDS", "SPORTS BRANDS"],
+    defaultRegion: "EU",
+    defaultSize: "40",
+    sizeRegions: COMMON_SIZES,
+    media: [
+      {
+        id: "classic-sneaker-hero",
+        type: "image",
+        label: "Classic Sneaker Studio Profile",
+        thumbnailLabel: "Side Profile",
+        src: "/images/8.jpeg",
+        alt: "Classic white leather court sneaker with navy heel tab",
+      },
+    ],
+    description: [
+      "A clean court sneaker in smooth white leather with a contrast heel tab and piped eyestays. Every panel can be configured on its own: vamp, three quarter panels, eyestays, tongue, collar, heel counter, heel tab, laces, eyelets, lining, insole and sole.",
+      "Built from separate panels, so each leather and colour change stays crisp along the real seams.",
+    ],
+    specifications: [
+      { label: "Upper", value: "Smooth calf leather, configurable per panel" },
+      { label: "Lining", value: "Soft leather lining with padded collar" },
+      { label: "Sole", value: "Cupsole in rubber" },
+      { label: "Handcrafted In", value: "Veneto, Italy" },
+    ],
+  },
 ];
 
 // Active default product

@@ -930,6 +930,41 @@ export const MASTER_PART_REGISTRY: Record<string, MasterPartDefinition> = {
     name: "HEEL TAB",
     meshNames: ["heeltab", "heel_tab", "heel", "heelTab"],
   },
+  heelCounter: {
+    id: "heelCounter",
+    name: "HEEL COUNTER",
+    meshNames: ["heel_counter", "heelcounter"],
+  },
+  quarterFront: {
+    id: "quarterFront",
+    name: "QUARTER FRONT",
+    meshNames: ["quarter_front"],
+  },
+  quarterMid: {
+    id: "quarterMid",
+    name: "QUARTER MIDDLE",
+    meshNames: ["quarter_mid"],
+  },
+  quarterRear: {
+    id: "quarterRear",
+    name: "QUARTER BACK",
+    meshNames: ["quarter_rear"],
+  },
+  eyelets: {
+    id: "eyelets",
+    name: "EYELETS",
+    meshNames: ["eyelets", "eyelet"],
+  },
+  lining: {
+    id: "lining",
+    name: "LINING",
+    meshNames: ["lining"],
+  },
+  insole: {
+    id: "insole",
+    name: "INSOLE",
+    meshNames: ["insole"],
+  },
 };
 
 // =========================================================================
@@ -1007,6 +1042,23 @@ export const SHOE_MODEL_MESHES: Record<string, Record<string, string[]>> = {
     collar: ["shoe_part_new_4"],
     laces: ["shoe_part_6"],
   },
+  // CLASSIC SNEAKER (/models/8.glb) – one mesh per part, inner + outer side of each panel
+  classic_sneaker: {
+    vamp: ["Sneaker_Vamp_Toe"],
+    quarterFront: ["Sneaker_Quarter_Front_Outer", "Sneaker_Quarter_Front_Inner"],
+    quarterMid: ["Sneaker_Quarter_Mid_Outer", "Sneaker_Quarter_Mid_Inner"],
+    quarterRear: ["Sneaker_Quarter_Rear_Outer", "Sneaker_Quarter_Rear_Inner"],
+    eyestays: ["Sneaker_Eyestay_Outer", "Sneaker_Eyestay_Inner"],
+    tongue: ["Sneaker_Tongue"],
+    collar: ["Sneaker_Collar"],
+    heelCounter: ["Sneaker_Heel_Counter"],
+    heelTab: ["Sneaker_Heel_Tab"],
+    laces: ["Sneaker_Laces"],
+    eyelets: ["Sneaker_Eyelets"],
+    lining: ["Sneaker_Lining"],
+    insole: ["Sneaker_Insole"],
+    sole: ["Sneaker_Sole"],
+  },
   side_zip_high_top_sneaker: {
     vamp: ["tripo_part_2"],
     toeCap: ["tripo_part_9", "tripo_part_13"],
@@ -1026,6 +1078,7 @@ SHOE_MODEL_MESHES["shoe-7"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
 SHOE_MODEL_MESHES["7"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
 SHOE_MODEL_MESHES["sneaker7"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
 SHOE_MODEL_MESHES["side-zip-high-top-sneaker"] = SHOE_MODEL_MESHES.side_zip_high_top_sneaker;
+SHOE_MODEL_MESHES["shoe-8"] = SHOE_MODEL_MESHES.classic_sneaker;
 
 // =========================================================================
 // 3. Model Configuration Schema (Active Editable Parts per Model)
@@ -1048,6 +1101,22 @@ export const shoeConfigs: Record<string, string[]> = {
   siena: ["vamp", "toeCap", "laces", "quarter", "quarterOverlays", "collar", "mudguard"],
   verona: ["shoeEyestay", "toeCap", "backStay", "quarter", "quarterOverlays", "tongue", "laces", "heelCounter"],
   aqua: ["vamp", "overlay", "quarter", "quarterOverlay", "quarterPanel", "collar", "laces"],
+  classic_sneaker: [
+    "vamp",
+    "quarterFront",
+    "quarterMid",
+    "quarterRear",
+    "eyestays",
+    "tongue",
+    "collar",
+    "heelCounter",
+    "heelTab",
+    "laces",
+    "eyelets",
+    "lining",
+    "insole",
+    "sole",
+  ],
   side_zip_high_top_sneaker: [
     "vamp",
     "toeCap",
@@ -1064,6 +1133,7 @@ shoeConfigs["shoe-3"] = shoeConfigs.milano;
 shoeConfigs["shoe-4"] = shoeConfigs.verona;
 shoeConfigs["shoe-5"] = shoeConfigs.aqua;
 shoeConfigs["shoe-7"] = shoeConfigs.side_zip_high_top_sneaker;
+shoeConfigs["shoe-8"] = shoeConfigs.classic_sneaker;
 
 /**
  * Returns the dynamic list of editable parts strictly configured for the given model ID,
@@ -1167,6 +1237,14 @@ export const SNEAKER7: ShoeCatalogItem = {
   parts: getModelParts("shoe-7"),
 };
 
+export const CLASSIC_SNEAKER: ShoeCatalogItem = {
+  id: "shoe-8",
+  name: "CLASSIC SNEAKER",
+  modelUrl: "/models/8.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  parts: getModelParts("shoe-8"),
+};
+
 // PALERMO is the active default model
 export const DEFAULT_SHOE: ShoeCatalogItem = PALERMO_SHOE;
 
@@ -1177,7 +1255,8 @@ export const SHOE_CATALOG: ShoeCatalogItem[] = [
   VERONA_SHOE,
   AQUA_SHOE,
   GARMISCH,
-  SNEAKER7
+  SNEAKER7,
+  CLASSIC_SNEAKER,
 ];
 
 export function getShoeConfigById(id: string): ShoeCatalogItem {
