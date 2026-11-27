@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGLTF, Html } from "@react-three/drei";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import {
   ShoeCatalogItem,
   LEATHER_TYPES,
@@ -47,12 +48,14 @@ function GLTFModelRenderer({
   shoeConfig,
   customizerState,
   pulsingPart,
+  activePartId,
   onSelectPart,
 }: {
   modelUrl: string;
   shoeConfig: ShoeCatalogItem;
   customizerState: Record<string, { materialId: string; colorHex: string }>;
   pulsingPart: string | null;
+  activePartId: string;
   onSelectPart: (partId: string) => void;
 }) {
   const { scene } = useGLTF(modelUrl);
@@ -390,6 +393,129 @@ function GLTFModelRenderer({
     });
   }, [normalizedScene, customizerState, pulsingPart, clickedMeshName, shoeConfig]);
 
+  // ---------------------------------------------------------------------------
+  // Selection feedback: a cyan glow layer (own material, so the real leather is never
+  // touched) pulses twice on the selected part, a name label floats above it, and hovering
+  // a part lights it softly with its name, so you always see what you are about to pick.
+  // ---------------------------------------------------------------------------
+  const partOfMesh = (name: string) =>
+    shoeConfig.parts.find((p) => p.meshNames.some((m) => isMeshPartMatch(name, m))) || null;
+
+  // glow material + one glow copy per mesh (shares geometry), kept in refs (mutated every frame)
+  const glowMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const hoverMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const layersRef = useRef<Map<string, THREE.Mesh[]>>(new Map());
+  const activeRef = useRef(activePartId);
+  const hoverRef = useRef<string | null>(null);
+  const pulseStart = useRef(0);
+
+  useEffect(() => {
+    if (!normalizedScene) return;
+    const glow = new THREE.MeshBasicMaterial({
+      color: "#00D8FF",
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const hover = glow.clone();
+    hover.opacity = 0.16;
+    glowMatRef.current = glow;
+    hoverMatRef.current = hover;
+    const meshes: THREE.Mesh[] = [];
+    normalizedScene.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh && !c.userData.isGlow) meshes.push(c as THREE.Mesh);
+    });
+    const map = new Map<string, THREE.Mesh[]>();
+    for (const mesh of meshes) {
+      const part = partOfMesh(mesh.name || "");
+      if (!part) continue;
+      const layer = new THREE.Mesh(mesh.geometry, glow);
+      layer.userData.isGlow = true;
+      layer.visible = false;
+      layer.renderOrder = 10;
+      layer.raycast = () => {}; // never catches clicks / hover
+      mesh.add(layer);
+      map.set(part.id, [...(map.get(part.id) || []), layer]);
+    }
+    layersRef.current = map;
+    return () => {
+      map.forEach((layers) => layers.forEach((l) => l.parent?.remove(l)));
+      glow.dispose();
+      hover.dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [normalizedScene, shoeConfig]);
+
+  const [hoverPart, setHoverPart] = useState<string | null>(null);
+  const [labelPart, setLabelPart] = useState<string | null>(activePartId);
+  const [prevActive, setPrevActive] = useState(activePartId);
+  // a new selection shows its label (adjusted during render, not in an effect)
+  if (prevActive !== activePartId) {
+    setPrevActive(activePartId);
+    setLabelPart(activePartId);
+  }
+
+  useEffect(() => {
+    activeRef.current = activePartId;
+    pulseStart.current = performance.now();
+    const t = setTimeout(() => setLabelPart((cur) => (cur === activePartId ? null : cur)), 2200);
+    return () => clearTimeout(t);
+  }, [activePartId]);
+
+  useEffect(() => {
+    hoverRef.current = hoverPart;
+  }, [hoverPart]);
+
+  useFrame(() => {
+    const glow = glowMatRef.current;
+    const hover = hoverMatRef.current;
+    if (!glow || !hover) return;
+    const t = (performance.now() - pulseStart.current) / 1000;
+    const pulsing = t < 1.6;
+    // two soft pulses that fade out
+    glow.opacity = pulsing ? 0.42 * Math.pow(Math.sin(Math.PI * (t / 0.8)), 2) * (1 - t / 1.6) + 0.04 : 0;
+    layersRef.current.forEach((layers, partId) => {
+      const showPulse = pulsing && partId === activeRef.current;
+      const showHover = partId === hoverRef.current && !showPulse;
+      for (const l of layers) {
+        l.visible = showPulse || showHover;
+        l.material = showHover ? hover : glow;
+      }
+    });
+  });
+
+  /** centre of a part (world space) for its floating label */
+  const labelPos = useMemo(() => {
+    const id = hoverPart || labelPart;
+    if (!id || !normalizedScene) return null;
+    const box = new THREE.Box3();
+    let found = false;
+    normalizedScene.updateMatrixWorld(true);
+    normalizedScene.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh && !c.userData.isGlow && partOfMesh(c.name || "")?.id === id) {
+        box.expandByObject(c);
+        found = true;
+      }
+    });
+    if (!found) return null;
+    const ctr = box.getCenter(new THREE.Vector3());
+    return [ctr.x, box.max.y + 0.06, ctr.z] as [number, number, number];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoverPart, labelPart, normalizedScene, shoeConfig]);
+
+  const labelName = shoeConfig.parts.find((p) => p.id === (hoverPart || labelPart))?.name;
+
+  useEffect(() => {
+    document.body.style.cursor = hoverPart ? "pointer" : "";
+    return () => {
+      document.body.style.cursor = "";
+    };
+  }, [hoverPart]);
+
   // Click-to-Identify Handler
   const handlePointerDown = (e: any) => {
     e.stopPropagation();
@@ -421,10 +547,27 @@ function GLTFModelRenderer({
   if (!normalizedScene) return null;
 
   return (
-    <primitive
-      object={normalizedScene}
-      onClick={handlePointerDown}
-    />
+    <>
+      <primitive
+        object={normalizedScene}
+        onClick={handlePointerDown}
+        onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+          e.stopPropagation();
+          setHoverPart(partOfMesh((e.object as THREE.Mesh)?.name || "")?.id ?? null);
+        }}
+        onPointerOut={() => setHoverPart(null)}
+      />
+      {labelPos && labelName ? (
+        <Html position={labelPos} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
+          <div
+            key={`${hoverPart || labelPart}`}
+            className="dock-fade-up whitespace-nowrap rounded-full bg-[#111111]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white shadow-lg"
+          >
+            {labelName}
+          </div>
+        </Html>
+      ) : null}
+    </>
   );
 }
 
@@ -497,6 +640,7 @@ export default function DynamicShoeModel({
         shoeConfig={shoeConfig}
         customizerState={customizerState}
         pulsingPart={pulsingPart}
+        activePartId={activePartId}
         onSelectPart={onSelectPart}
       />
     </GLTFErrorBoundary>
