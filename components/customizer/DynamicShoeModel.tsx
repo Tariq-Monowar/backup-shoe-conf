@@ -546,26 +546,6 @@ function GLTFModelRenderer({
     });
   });
 
-  /** centre of a part (world space) for its floating label */
-  const labelPos = useMemo(() => {
-    const id = hoverPart || labelPart;
-    if (!id || !normalizedScene) return null;
-    const box = new THREE.Box3();
-    let found = false;
-    normalizedScene.updateMatrixWorld(true);
-    normalizedScene.traverse((c) => {
-      if ((c as THREE.Mesh).isMesh && !c.userData.isGlow && partOfMesh(c.name || "")?.id === id) {
-        box.expandByObject(c);
-        found = true;
-      }
-    });
-    if (!found) return null;
-    const ctr = box.getCenter(new THREE.Vector3());
-    return [ctr.x, box.max.y + 0.06, ctr.z] as [number, number, number];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hoverPart, labelPart, normalizedScene, shoeConfig]);
-
-  const labelName = shoeConfig.parts.find((p) => p.id === (hoverPart || labelPart))?.name;
 
   useEffect(() => {
     document.body.style.cursor = hoverPart ? "pointer" : "";
@@ -616,16 +596,6 @@ function GLTFModelRenderer({
         }}
         onPointerOut={() => setHoverPart(null)}
       />
-      {labelPos && labelName ? (
-        <Html position={labelPos} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
-          <div
-            key={`${hoverPart || labelPart}`}
-            className="dock-fade-up whitespace-nowrap rounded-full bg-[#111111]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white shadow-lg"
-          >
-            {labelName}
-          </div>
-        </Html>
-      ) : null}
     </>
   );
 }

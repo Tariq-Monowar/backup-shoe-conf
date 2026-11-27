@@ -219,6 +219,7 @@ export default function BottomControlDock({
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (e.key === "Escape" && isGridModalOpen) setIsGridModalOpen(false);
       if (e.key === "ArrowRight") stepPart(1);
       if (e.key === "ArrowLeft") stepPart(-1);
     };
@@ -750,164 +751,228 @@ export default function BottomControlDock({
       )}
 
       {/* =========================================================================
-          DIGITALE FARBKARTE (1:1 DIALOG MODAL MATCHING SCREENSHOTS)
+          DIGITALE FARBKARTE — big picker: part switcher, counted filters, live preview footer
          ========================================================================= */}
-      {isGridModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6 animate-in fade-in duration-200">
-          <div className="bg-[#FFFFFF] rounded-2xl shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden border border-[#DCDCDC]">
-            {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-[#EAEAEA] flex items-start justify-between bg-[#FFFFFF]">
-              <div>
-                <h3 className="text-xl font-bold text-[#1A1A1A] tracking-tight">
-                  Digitale Farbkarte
-                </h3>
-                <p className="text-xs text-[#777777] mt-1">
-                  Suche nach Farbe oder Material – wähle den passenden Farbton aus.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setIsGridModalOpen(false)}
-                className="w-8 h-8 rounded-full hover:bg-[#EEEEEE] text-[#666666] flex items-center justify-center transition-all cursor-pointer"
-                title="Schließen"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Search Bar */}
-            <div className="px-6 pt-4 pb-2 bg-[#FFFFFF]">
-              <div className="relative w-full">
-                <Search
-                  size={16}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#888888]"
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Farbe oder Material suchen ... (z. B. Nero, Marrone, Kalbleder)"
-                  className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-[#FFFFFF] border border-[#E0E0E0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#111111] transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Exact 6 Category Tabs (+ Alle) */}
-            <div className="px-6 py-2.5 border-b border-[#EEEEEE] flex items-center gap-2 overflow-x-auto bg-[#FFFFFF] [&::-webkit-scrollbar]:hidden">
-              {LEATHER_CATEGORIES.map((cat) => {
-                const isActive = activeCategory.toLowerCase() === cat.id.toLowerCase();
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => setActiveCategory(cat.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      isActive
-                        ? "bg-[#111111] text-[#FFFFFF]"
-                        : "bg-[#F3F3F3] text-[#555555] hover:bg-[#EAEAEA] hover:text-[#111111]"
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Modal Body: Grid Items (Matching Screenshots 1:1) */}
-            <div className="flex-1 overflow-y-auto p-6 bg-[#FFFFFF]">
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-                {modalMaterials.map((mat) => {
-                  const isSelected = currentPartState.materialId === mat.id;
-                  return (
+      {isGridModalOpen && (() => {
+        const chosen = materialList.find((m) => m.id === currentPartState.materialId);
+        const choice = partChoice(currentPart);
+        const countOf = (id: string) =>
+          id === "all" ? materialList.length : materialList.filter((m) => m.category.toLowerCase() === id.toLowerCase()).length;
+        const texSize = (cat: string) =>
+          cat === "Kalbleder Vitello" ? "120px"
+          : cat === "Nappa (Weiches Glattleder)" ? "85px"
+          : cat === "Softvelour Leder" ? "130px"
+          : cat === "Nubukleder" ? "105px"
+          : cat === "Hirschleder" ? "95px"
+          : "cover";
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0B0B]/65 backdrop-blur-[3px] p-3 sm:p-6 dock-fade-up"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setIsGridModalOpen(false);
+            }}
+          >
+            <div className="bg-white shadow-[0_30px_80px_rgba(0,0,0,0.35)] w-full max-w-6xl h-[88vh] flex flex-col overflow-hidden dock-pop">
+              {/* Header: title + which part is being edited (switchable) */}
+              <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-4 bg-[#111111] text-white">
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#00B4D8] font-bold">Digitale Farbkarte</p>
+                  <h3 className="text-[22px] font-extrabold tracking-tight leading-tight mt-1">Leder für dieses Teil wählen</h3>
+                  <div className="mt-3 flex items-center gap-1.5">
                     <button
-                      key={mat.id}
+                      type="button"
+                      onClick={() => stepPart(-1)}
+                      className="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
+                      title="Vorheriges Teil"
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <div key={currentPart.id} className="h-8 px-3 flex items-center gap-2 bg-white/10 dock-fade-up">
+                      <span className="w-2 h-2 bg-[#00B4D8]" style={{ clipPath: "circle(50%)" }} />
+                      <span className="text-[12px] font-bold uppercase tracking-wider">{currentPart.name}</span>
+                      <span className="text-[11px] text-white/50 tabular-nums">
+                        {activeIndex + 1}/{parts.length}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => stepPart(1)}
+                      className="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
+                      title="Nächstes Teil"
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setIsGridModalOpen(false)}
+                  className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 hover:rotate-90 transition-all duration-300 cursor-pointer"
+                  title="Schließen (Esc)"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* Search + filters */}
+              <div className="px-6 pt-4 pb-3 bg-white border-b border-[#EDEDED] flex flex-col gap-3">
+                <div className="relative w-full">
+                  <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#999999]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Farbe oder Material suchen … (z. B. Nero, Marrone, Kalbleder)"
+                    className="w-full pl-10 pr-10 py-3 text-sm bg-[#F5F5F5] border border-transparent focus:bg-white focus:border-[#111111] focus:outline-none transition-all"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-[#777777] hover:text-[#111111] hover:bg-[#E5E5E5] cursor-pointer"
+                      title="Suche löschen"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+                  {LEATHER_CATEGORIES.map((cat) => {
+                    const isActive = activeCategory.toLowerCase() === cat.id.toLowerCase();
+                    return (
+                      <button
+                        key={cat.id}
+                        onClick={() => setActiveCategory(cat.id)}
+                        className={`h-8 px-3 flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                          isActive
+                            ? "bg-[#111111] text-white shadow-[inset_0_-3px_0_#00B4D8]"
+                            : "bg-[#F3F3F3] text-[#555555] hover:bg-[#E8E8E8] hover:text-[#111111]"
+                        }`}
+                      >
+                        {cat.label}
+                        <span className={`text-[10px] tabular-nums ${isActive ? "text-white/60" : "text-[#9A9A9A]"}`}>
+                          {countOf(cat.id)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  <span className="ml-auto pl-3 text-[11px] text-[#8A8A8A] whitespace-nowrap tabular-nums">
+                    {modalMaterials.length} Leder
+                  </span>
+                </div>
+              </div>
+
+              {/* Grid */}
+              <div className="flex-1 overflow-y-auto px-6 py-5 bg-[#FAFAFA]">
+                {modalMaterials.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center gap-3 text-[#777777] dock-fade-up">
+                    <Search size={28} className="text-[#C4C4C4]" />
+                    <p className="text-sm">
+                      Nichts gefunden für <strong className="text-[#111111]">„{searchQuery}“</strong>
+                    </p>
+                    <button
                       type="button"
                       onClick={() => {
-                        onSelectMaterial(currentPart.id, mat.id);
+                        setSearchQuery("");
+                        setActiveCategory("all");
                       }}
-                      onMouseEnter={() => onHoverMaterial?.(mat.id)}
-                      onMouseLeave={() => onHoverMaterial?.(null)}
-                      className={`group relative flex flex-col overflow-hidden rounded-xl border bg-white text-left transition-all hover:-translate-y-0.5 hover:shadow-lg cursor-pointer ${
-                        isSelected
-                          ? "border-[#111111] ring-2 ring-[#111111]"
-                          : "border-[#E5E5E5] hover:border-[#BBBBBB]"
-                      }`}
+                      className="h-9 px-4 bg-[#111111] text-white text-xs font-bold cursor-pointer hover:bg-black"
                     >
-                      {/* Swatch Image / Texture Preview with natural supple sheen */}
-                      <div
-                        className="relative h-20 sm:h-24 w-full overflow-hidden"
-                        style={{
-                          backgroundColor: mat.swatchHex,
-                          backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
-                          backgroundSize:
-                            mat.category === "Kalbleder Vitello"
-                              ? "120px"
-                              : mat.category === "Nappa (Weiches Glattleder)"
-                              ? "85px"
-                              : mat.category === "Softvelour Leder"
-                              ? "130px"
-                              : mat.category === "Nubukleder"
-                              ? "105px"
-                              : mat.category === "Hirschleder"
-                              ? "95px"
-                              : "cover",
-                          backgroundPosition: "center",
-                          backgroundBlendMode: "multiply",
-                        }}
-                      >
-                        {/* Lighting depth gradient overlay with natural supple sheen / diffuse velvety matte */}
-                        <div
-                          className={`absolute inset-0 pointer-events-none ${
-                            mat.category === "Softvelour Leder" || mat.category === "Nubukleder"
-                              ? "bg-gradient-to-tr from-black/20 via-transparent to-white/10"
-                              : "bg-gradient-to-br from-white/35 via-white/10 to-black/15"
-                          }`}
-                        />
-
-                        {isSelected && (
-                          <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-[#111111] text-[#FFFFFF] flex items-center justify-center shadow">
-                            <Check size={12} strokeWidth={3} />
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Card Details: Category, Name, Subtitle */}
-                      <div className="px-2.5 py-2 flex flex-col justify-between flex-1">
-                        <div>
-                          <p className="text-[9.5px] uppercase tracking-wider text-[#8E8E8E] font-semibold truncate">
-                            {mat.category}
-                          </p>
-                          <h4 className="text-[13px] font-bold text-[#111111] leading-tight mt-0.5 truncate">
-                            {mat.name}
-                          </h4>
-                          <p className="text-[11px] text-[#888888] truncate mt-0.5">
-                            {mat.subtitle || mat.name}
-                          </p>
-                        </div>
-                      </div>
+                      Filter zurücksetzen
                     </button>
-                  );
-                })}
+                  </div>
+                ) : (
+                  <div key={activeCategory + "|" + searchQuery} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 dock-fade-up">
+                    {modalMaterials.map((mat) => {
+                      const isSelected = currentPartState.materialId === mat.id;
+                      return (
+                        <button
+                          key={mat.id}
+                          type="button"
+                          onClick={() => onSelectMaterial(currentPart.id, mat.id)}
+                          onMouseEnter={() => onHoverMaterial?.(mat.id)}
+                          onMouseLeave={() => onHoverMaterial?.(null)}
+                          className={`group relative flex flex-col bg-white text-left transition-all duration-200 cursor-pointer active:scale-[0.97] ${
+                            isSelected
+                              ? "outline outline-2 outline-[#111111] shadow-[0_10px_24px_rgba(0,0,0,0.16)] -translate-y-0.5"
+                              : "outline outline-1 outline-[#E6E6E6] hover:outline-[#B5B5B5] hover:-translate-y-1 hover:shadow-[0_12px_26px_rgba(0,0,0,0.12)]"
+                          }`}
+                        >
+                          <div className="relative h-24 sm:h-28 w-full overflow-hidden">
+                            <div
+                              className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-110"
+                              style={{
+                                backgroundColor: mat.swatchHex,
+                                backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
+                                backgroundSize: texSize(mat.category),
+                                backgroundPosition: "center",
+                                backgroundBlendMode: "multiply",
+                              }}
+                            />
+                            <div
+                              className={`absolute inset-0 pointer-events-none ${
+                                mat.category === "Softvelour Leder" || mat.category === "Nubukleder"
+                                  ? "bg-gradient-to-tr from-black/20 via-transparent to-white/10"
+                                  : "bg-gradient-to-br from-white/35 via-white/10 to-black/15"
+                              }`}
+                            />
+                            {/* hover hint */}
+                            {!isSelected && (
+                              <span className="absolute inset-x-0 bottom-0 py-1 text-center text-[10px] font-bold uppercase tracking-wider text-white bg-black/55 translate-y-full group-hover:translate-y-0 transition-transform duration-200">
+                                Auswählen
+                              </span>
+                            )}
+                            {isSelected && (
+                              <span className="dock-pop absolute top-0 left-0 h-6 px-2 flex items-center gap-1 bg-[#111111] text-white text-[10px] font-bold uppercase tracking-wider">
+                                <Check size={11} strokeWidth={3} className="text-[#00B4D8]" /> Gewählt
+                              </span>
+                            )}
+                          </div>
+                          <div className={`px-2.5 py-2 border-t ${isSelected ? "border-[#111111]" : "border-[#EFEFEF]"}`}>
+                            <p className="text-[9px] uppercase tracking-[0.12em] text-[#9A9A9A] font-semibold truncate">{mat.category}</p>
+                            <h4 className="text-[13px] font-bold text-[#111111] leading-tight mt-0.5 truncate">{mat.name}</h4>
+                            <p className="text-[11px] text-[#888888] truncate mt-0.5">{mat.subtitle || mat.name}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Footer: live summary of the choice */}
+              <div className="px-6 py-3 border-t border-[#E6E6E6] bg-white flex items-center justify-between gap-4">
+                <div key={currentPart.id + choice.key} className="flex items-center gap-3 min-w-0 dock-fade-up">
+                  <span
+                    className="w-10 h-10 shrink-0 outline outline-1 outline-black/10"
+                    style={
+                      choice.changed
+                        ? choice.style
+                        : chosen
+                        ? { backgroundColor: chosen.swatchHex, backgroundImage: chosen.textureUrl ? `url(${chosen.textureUrl})` : undefined, backgroundSize: "300%", backgroundBlendMode: "multiply" }
+                        : { background: "repeating-linear-gradient(45deg,#EEE 0 4px,#F8F8F8 4px 8px)" }
+                    }
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-[0.16em] text-[#8A8A8A] font-semibold">{currentPart.name}</p>
+                    <p className="text-[14px] font-bold text-[#111111] truncate">
+                      {choice.changed ? choice.label : "Original (wie Modell)"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="hidden sm:inline text-[11px] text-[#9A9A9A]">← → Teil wechseln · Esc schließen</span>
+                  <button
+                    onClick={() => setIsGridModalOpen(false)}
+                    className="h-10 px-6 bg-[#111111] text-white font-bold text-xs uppercase tracking-wider hover:bg-black active:scale-95 transition-all cursor-pointer flex items-center gap-2"
+                  >
+                    <Check size={14} strokeWidth={3} /> Fertig
+                  </button>
+                </div>
               </div>
             </div>
-
-            {/* Modal Footer */}
-            <div className="px-6 py-3 border-t border-[#EAEAEA] bg-[#F9F9F9] flex items-center justify-between text-xs text-[#666666]">
-              <span>
-                Aktueller Bereich:{" "}
-                <strong className="text-[#111111] uppercase tracking-wide">
-                  {currentPart.name}
-                </strong>
-              </span>
-              <button
-                onClick={() => setIsGridModalOpen(false)}
-                className="px-5 py-2 rounded-xl bg-[#111111] text-[#FFFFFF] font-bold text-xs hover:bg-[#000000] transition-colors cursor-pointer"
-              >
-                Fertig
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </footer>
   );
 }
