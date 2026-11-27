@@ -754,7 +754,6 @@ export default function BottomControlDock({
           DIGITALE FARBKARTE — big picker: part switcher, counted filters, live preview footer
          ========================================================================= */}
       {isGridModalOpen && (() => {
-        const chosen = materialList.find((m) => m.id === currentPartState.materialId);
         const choice = partChoice(currentPart);
         const countOf = (id: string) =>
           id === "all" ? materialList.length : materialList.filter((m) => m.category.toLowerCase() === id.toLowerCase()).length;
@@ -767,37 +766,32 @@ export default function BottomControlDock({
           : "cover";
         return (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0B0B]/65 backdrop-blur-[3px] p-3 sm:p-6 dock-fade-up"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) setIsGridModalOpen(false);
             }}
           >
-            <div className="bg-white shadow-[0_30px_80px_rgba(0,0,0,0.35)] w-full max-w-6xl h-[88vh] flex flex-col overflow-hidden dock-pop">
-              {/* Header: title + which part is being edited (switchable) */}
-              <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-4 bg-[#111111] text-white">
-                <div className="min-w-0">
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-[#00B4D8] font-bold">Digitale Farbkarte</p>
-                  <h3 className="text-[22px] font-extrabold tracking-tight leading-tight mt-1">Leder für dieses Teil wählen</h3>
-                  <div className="mt-3 flex items-center gap-1.5">
+            <div className="bg-white shadow-2xl w-full max-w-6xl h-[85vh] flex flex-col overflow-hidden">
+              {/* Header: simple title + part switcher */}
+              <div className="px-6 py-4 flex items-center justify-between gap-4 border-b border-[#EDEDED]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <h3 className="text-lg font-bold text-[#111111] whitespace-nowrap">Leder wählen</h3>
+                  <div className="flex items-center border border-[#E0E0E0]">
                     <button
                       type="button"
                       onClick={() => stepPart(-1)}
-                      className="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
+                      className="w-8 h-8 flex items-center justify-center text-[#555555] hover:bg-[#F2F2F2] cursor-pointer"
                       title="Vorheriges Teil"
                     >
                       <ChevronLeft size={16} />
                     </button>
-                    <div key={currentPart.id} className="h-8 px-3 flex items-center gap-2 bg-white/10 dock-fade-up">
-                      <span className="w-2 h-2 bg-[#00B4D8]" style={{ clipPath: "circle(50%)" }} />
-                      <span className="text-[12px] font-bold uppercase tracking-wider">{currentPart.name}</span>
-                      <span className="text-[11px] text-white/50 tabular-nums">
-                        {activeIndex + 1}/{parts.length}
-                      </span>
-                    </div>
+                    <span className="h-8 px-3 flex items-center text-[13px] font-semibold text-[#111111] border-x border-[#E0E0E0] whitespace-nowrap">
+                      {currentPart.name}
+                    </span>
                     <button
                       type="button"
                       onClick={() => stepPart(1)}
-                      className="w-8 h-8 flex items-center justify-center bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
+                      className="w-8 h-8 flex items-center justify-center text-[#555555] hover:bg-[#F2F2F2] cursor-pointer"
                       title="Nächstes Teil"
                     >
                       <ChevronRight size={16} />
@@ -806,8 +800,8 @@ export default function BottomControlDock({
                 </div>
                 <button
                   onClick={() => setIsGridModalOpen(false)}
-                  className="w-9 h-9 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 hover:rotate-90 transition-all duration-300 cursor-pointer"
-                  title="Schließen (Esc)"
+                  className="w-9 h-9 flex items-center justify-center text-[#666666] hover:text-[#111111] hover:bg-[#F2F2F2] cursor-pointer"
+                  title="Schließen"
                 >
                   <X size={20} />
                 </button>
@@ -822,7 +816,7 @@ export default function BottomControlDock({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Farbe oder Material suchen … (z. B. Nero, Marrone, Kalbleder)"
-                    className="w-full pl-10 pr-10 py-3 text-sm bg-[#F5F5F5] border border-transparent focus:bg-white focus:border-[#111111] focus:outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 text-sm bg-white border border-[#DADADA] focus:border-[#111111] focus:outline-none transition-colors"
                   />
                   {searchQuery && (
                     <button
@@ -844,7 +838,7 @@ export default function BottomControlDock({
                         onClick={() => setActiveCategory(cat.id)}
                         className={`h-8 px-3 flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
                           isActive
-                            ? "bg-[#111111] text-white shadow-[inset_0_-3px_0_#00B4D8]"
+                            ? "bg-[#111111] text-white"
                             : "bg-[#F3F3F3] text-[#555555] hover:bg-[#E8E8E8] hover:text-[#111111]"
                         }`}
                       >
@@ -855,14 +849,11 @@ export default function BottomControlDock({
                       </button>
                     );
                   })}
-                  <span className="ml-auto pl-3 text-[11px] text-[#8A8A8A] whitespace-nowrap tabular-nums">
-                    {modalMaterials.length} Leder
-                  </span>
                 </div>
               </div>
 
               {/* Grid */}
-              <div className="flex-1 overflow-y-auto px-6 py-5 bg-[#FAFAFA]">
+              <div className="flex-1 overflow-y-auto px-6 py-5 bg-white">
                 {modalMaterials.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-center gap-3 text-[#777777] dock-fade-up">
                     <Search size={28} className="text-[#C4C4C4]" />
@@ -893,13 +884,13 @@ export default function BottomControlDock({
                           onMouseLeave={() => onHoverMaterial?.(null)}
                           className={`group relative flex flex-col bg-white text-left transition-all duration-200 cursor-pointer active:scale-[0.97] ${
                             isSelected
-                              ? "outline outline-2 outline-[#111111] shadow-[0_10px_24px_rgba(0,0,0,0.16)] -translate-y-0.5"
-                              : "outline outline-1 outline-[#E6E6E6] hover:outline-[#B5B5B5] hover:-translate-y-1 hover:shadow-[0_12px_26px_rgba(0,0,0,0.12)]"
+                              ? "outline outline-2 outline-[#111111]"
+                              : "outline outline-1 outline-[#E6E6E6] hover:outline-[#999999]"
                           }`}
                         >
                           <div className="relative h-24 sm:h-28 w-full overflow-hidden">
                             <div
-                              className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-110"
+                              className="absolute inset-0"
                               style={{
                                 backgroundColor: mat.swatchHex,
                                 backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
@@ -915,21 +906,14 @@ export default function BottomControlDock({
                                   : "bg-gradient-to-br from-white/35 via-white/10 to-black/15"
                               }`}
                             />
-                            {/* hover hint */}
-                            {!isSelected && (
-                              <span className="absolute inset-x-0 bottom-0 py-1 text-center text-[10px] font-bold uppercase tracking-wider text-white bg-black/55 translate-y-full group-hover:translate-y-0 transition-transform duration-200">
-                                Auswählen
-                              </span>
-                            )}
                             {isSelected && (
-                              <span className="dock-pop absolute top-0 left-0 h-6 px-2 flex items-center gap-1 bg-[#111111] text-white text-[10px] font-bold uppercase tracking-wider">
-                                <Check size={11} strokeWidth={3} className="text-[#00B4D8]" /> Gewählt
+                              <span className="absolute top-1.5 right-1.5 w-5 h-5 flex items-center justify-center bg-[#111111] text-white" style={{ clipPath: "circle(50%)" }}>
+                                <Check size={12} strokeWidth={3} />
                               </span>
                             )}
                           </div>
                           <div className={`px-2.5 py-2 border-t ${isSelected ? "border-[#111111]" : "border-[#EFEFEF]"}`}>
-                            <p className="text-[9px] uppercase tracking-[0.12em] text-[#9A9A9A] font-semibold truncate">{mat.category}</p>
-                            <h4 className="text-[13px] font-bold text-[#111111] leading-tight mt-0.5 truncate">{mat.name}</h4>
+                            <h4 className="text-[13px] font-semibold text-[#111111] leading-tight truncate">{mat.name}</h4>
                             <p className="text-[11px] text-[#888888] truncate mt-0.5">{mat.subtitle || mat.name}</p>
                           </div>
                         </button>
@@ -939,35 +923,18 @@ export default function BottomControlDock({
                 )}
               </div>
 
-              {/* Footer: live summary of the choice */}
-              <div className="px-6 py-3 border-t border-[#E6E6E6] bg-white flex items-center justify-between gap-4">
-                <div key={currentPart.id + choice.key} className="flex items-center gap-3 min-w-0 dock-fade-up">
-                  <span
-                    className="w-10 h-10 shrink-0 outline outline-1 outline-black/10"
-                    style={
-                      choice.changed
-                        ? choice.style
-                        : chosen
-                        ? { backgroundColor: chosen.swatchHex, backgroundImage: chosen.textureUrl ? `url(${chosen.textureUrl})` : undefined, backgroundSize: "300%", backgroundBlendMode: "multiply" }
-                        : { background: "repeating-linear-gradient(45deg,#EEE 0 4px,#F8F8F8 4px 8px)" }
-                    }
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-[#8A8A8A] font-semibold">{currentPart.name}</p>
-                    <p className="text-[14px] font-bold text-[#111111] truncate">
-                      {choice.changed ? choice.label : "Original (wie Modell)"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="hidden sm:inline text-[11px] text-[#9A9A9A]">← → Teil wechseln · Esc schließen</span>
-                  <button
-                    onClick={() => setIsGridModalOpen(false)}
-                    className="h-10 px-6 bg-[#111111] text-white font-bold text-xs uppercase tracking-wider hover:bg-black active:scale-95 transition-all cursor-pointer flex items-center gap-2"
-                  >
-                    <Check size={14} strokeWidth={3} /> Fertig
-                  </button>
-                </div>
+              {/* Footer */}
+              <div className="px-6 py-3 border-t border-[#EDEDED] flex items-center justify-between gap-4">
+                <p className="text-[13px] text-[#666666] truncate">
+                  {currentPart.name}:{" "}
+                  <strong className="text-[#111111]">{choice.changed ? choice.label : "Original"}</strong>
+                </p>
+                <button
+                  onClick={() => setIsGridModalOpen(false)}
+                  className="h-9 px-6 bg-[#111111] text-white font-semibold text-sm hover:bg-black transition-colors cursor-pointer"
+                >
+                  Fertig
+                </button>
               </div>
             </div>
           </div>
