@@ -1275,7 +1275,7 @@ export const SNEAKER7: ShoeCatalogItem = {
 export const CLASSIC_SNEAKER: ShoeCatalogItem = {
   id: "shoe-8",
   name: "CLASSIC SNEAKER",
-  modelUrl: "/models/8.glb",
+  modelUrl: "/models/8.glb?v=2",
   initialCameraPosition: [2.4, 1.2, 2.8],
   parts: getModelParts("shoe-8"),
 };
