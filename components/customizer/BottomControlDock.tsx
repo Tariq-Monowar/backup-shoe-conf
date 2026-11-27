@@ -232,8 +232,10 @@ export default function BottomControlDock({
    */
   const partChoice = (part: ShoePartConfig) => {
     const st = customizerState[part.id];
-    const colorSet = st?.colorHex && st.colorHex !== "model" && st.colorHex !== part.defaultColorHex;
-    const leatherSet = st?.materialId && st.materialId !== part.defaultMaterialId;
+    const keep = ["model", "default"]; // the model's own look
+    const leatherOwn = ["original", "texture"]; // leather picked, in its own colour
+    const colorSet = !!st?.colorHex && !keep.includes(st.colorHex) && !leatherOwn.includes(st.colorHex);
+    const leatherSet = !!st && (leatherOwn.includes(st.colorHex) || (!!st.materialId && st.materialId !== part.defaultMaterialId));
     if (colorSet) {
       const col = colorList.find((c) => c.hex.toLowerCase() === st!.colorHex.toLowerCase());
       return { changed: true, label: col?.name || st!.colorHex, key: st!.colorHex, style: { backgroundColor: st!.colorHex } };
@@ -314,9 +316,12 @@ export default function BottomControlDock({
             {/* sliding highlight behind the active part */}
             <div
               aria-hidden
-              className="absolute top-0 bottom-0 rounded-none bg-gradient-to-b from-[#333333] to-[#1C1C1C] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_4px_14px_rgba(0,0,0,0.18)]"
+              className="absolute top-0 bottom-0 bg-gradient-to-b from-[#2E2E2E] to-[#161616] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_6px_18px_rgba(0,0,0,0.22)]"
               style={{ left: indicator.left, width: indicator.width, opacity: indicator.width ? 1 : 0 }}
-            />
+            >
+              {/* same cyan as the glow on the 3D shoe */}
+              <span className="absolute left-3 right-3 bottom-0 h-[3px] bg-[#00B4D8]" />
+            </div>
             {parts.map((part, idx) => {
               const isActive = part.id === activePartId;
               const choice = partChoice(part);
@@ -344,13 +349,21 @@ export default function BottomControlDock({
                         : isActive ? "text-white/60" : "text-[#9A9A9A]"
                     }`}
                   >
+                    {/* circles via clip-path: globals.css forces square corners everywhere */}
                     {choice.changed ? (
                       <span
-                        className={`block shrink-0 w-[11px] h-[11px] rounded-full overflow-hidden border ${isActive ? "border-white/80" : "border-black/20"}`}
-                        style={choice.style}
-                      />
+                        className={`block shrink-0 w-[12px] h-[12px] ${isActive ? "bg-white/80" : "bg-black/25"} p-[1.5px]`}
+                        style={{ clipPath: "circle(50%)" }}
+                      >
+                        <span className="block w-full h-full" style={{ ...choice.style, clipPath: "circle(50%)" }} />
+                      </span>
                     ) : (
-                      <span className={`block shrink-0 w-[9px] h-[9px] rounded-full border ${isActive ? "border-white/60" : "border-[#B5B5B5]"}`} />
+                      <span
+                        className={`block shrink-0 w-[9px] h-[9px] ${isActive ? "bg-white/55" : "bg-[#B5B5B5]"} p-[1.5px]`}
+                        style={{ clipPath: "circle(50%)" }}
+                      >
+                        <span className={`block w-full h-full ${isActive ? "bg-[#1E1E1E]" : "bg-[#F1F1F1]"}`} style={{ clipPath: "circle(50%)" }} />
+                      </span>
                     )}
                     <span className="truncate">{choice.label}</span>
                   </span>

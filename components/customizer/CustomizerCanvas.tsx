@@ -103,6 +103,7 @@ export default function CustomizerCanvas({
 
         {/* Orbit Controls centered on the optical center of the shoe */}
         <OrbitControls
+          makeDefault
           target={[0, -0.05, 0]}
           enablePan={false}
           minDistance={1.6}

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGLTF, Html } from "@react-three/drei";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   ShoeCatalogItem,
   LEATHER_TYPES,
@@ -412,17 +412,17 @@ function GLTFModelRenderer({
   useEffect(() => {
     if (!normalizedScene) return;
     const glow = new THREE.MeshBasicMaterial({
-      color: "#00D8FF",
+      color: "#00B4D8",
       transparent: true,
       opacity: 0,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending, // additive vanished on white leather
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
     const hover = glow.clone();
-    hover.opacity = 0.16;
+    hover.opacity = 0.22;
     glowMatRef.current = glow;
     hoverMatRef.current = hover;
     const meshes: THREE.Mesh[] = [];
@@ -470,6 +470,64 @@ function GLTFModelRenderer({
     hoverRef.current = hoverPart;
   }, [hoverPart]);
 
+  // ---- Camera turns to face a part picked in the dock (not when it was clicked on the shoe) ----
+  const { camera, controls } = useThree();
+  const fromClickRef = useRef(false);
+  const firstSelectRef = useRef(true);
+  const camAnim = useRef<{ from: THREE.Spherical; to: THREE.Spherical; start: number } | null>(null);
+  const TARGET = useMemo(() => new THREE.Vector3(0, -0.05, 0), []);
+
+  useEffect(() => {
+    if (firstSelectRef.current) {
+      firstSelectRef.current = false; // keep the opening view
+      return;
+    }
+    if (fromClickRef.current) {
+      fromClickRef.current = false;
+      return;
+    }
+    if (!normalizedScene || !activePartId) return;
+    const box = new THREE.Box3();
+    let found = false;
+    normalizedScene.updateMatrixWorld(true);
+    normalizedScene.traverse((c) => {
+      if ((c as THREE.Mesh).isMesh && !c.userData.isGlow && partOfMesh(c.name || "")?.id === activePartId) {
+        box.expandByObject(c);
+        found = true;
+      }
+    });
+    if (!found) return;
+    const dir = box.getCenter(new THREE.Vector3()).sub(TARGET);
+    if (dir.lengthSq() < 0.0025) return; // part sits in the middle (sole, lining …): stay
+    const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(TARGET));
+    const to = new THREE.Spherical().setFromVector3(dir);
+    to.radius = from.radius;
+    // look slightly from above, never from below the floor
+    to.phi = THREE.MathUtils.clamp(to.phi, 0.55, Math.PI / 2 - 0.12);
+    // shortest way round
+    let d = to.theta - from.theta;
+    d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    to.theta = from.theta + d;
+    camAnim.current = { from, to, start: performance.now() };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePartId]);
+
+  useFrame(() => {
+    const a = camAnim.current;
+    if (!a) return;
+    const k = Math.min(1, (performance.now() - a.start) / 700);
+    const e = 1 - Math.pow(1 - k, 3); // ease-out
+    const sph = new THREE.Spherical(
+      THREE.MathUtils.lerp(a.from.radius, a.to.radius, e),
+      THREE.MathUtils.lerp(a.from.phi, a.to.phi, e),
+      THREE.MathUtils.lerp(a.from.theta, a.to.theta, e)
+    );
+    camera.position.copy(new THREE.Vector3().setFromSpherical(sph).add(TARGET));
+    camera.lookAt(TARGET);
+    (controls as unknown as { update?: () => void } | null)?.update?.();
+    if (k >= 1) camAnim.current = null;
+  });
+
   useFrame(() => {
     const glow = glowMatRef.current;
     const hover = hoverMatRef.current;
@@ -477,7 +535,7 @@ function GLTFModelRenderer({
     const t = (performance.now() - pulseStart.current) / 1000;
     const pulsing = t < 1.6;
     // two soft pulses that fade out
-    glow.opacity = pulsing ? 0.42 * Math.pow(Math.sin(Math.PI * (t / 0.8)), 2) * (1 - t / 1.6) + 0.04 : 0;
+    glow.opacity = pulsing ? 0.6 * Math.pow(Math.sin(Math.PI * (t / 0.8)), 2) * (1 - t / 1.6) + 0.06 : 0;
     layersRef.current.forEach((layers, partId) => {
       const showPulse = pulsing && partId === activeRef.current;
       const showHover = partId === hoverRef.current && !showPulse;
@@ -540,6 +598,7 @@ function GLTFModelRenderer({
       p.meshNames.some((m) => isMeshPartMatch(meshName, m))
     );
     if (matchedPart) {
+      if (matchedPart.id !== activePartId) fromClickRef.current = true;
       onSelectPart(matchedPart.id);
     }
   };
