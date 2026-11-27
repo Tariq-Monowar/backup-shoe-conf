@@ -226,23 +226,34 @@ export default function BottomControlDock({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  /** Dot on each part tab: its chosen colour, else its leather swatch. */
-  const partSwatch = (partId: string) => {
-    const st = customizerState[partId];
-    if (!st) return { key: "none", style: { background: "linear-gradient(135deg,#FFFFFF,#CFCFCF)" } };
-    if (st.colorHex && st.colorHex !== "model") return { key: st.colorHex, style: { backgroundColor: st.colorHex } };
-    const mat = materialList.find((m) => m.id === st.materialId);
-    return {
-      key: st.materialId || "model",
-      style: mat
-        ? {
-            backgroundColor: mat.swatchHex,
-            backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
-            backgroundSize: "cover",
-            backgroundBlendMode: "multiply" as const,
-          }
-        : { background: "linear-gradient(135deg,#FFFFFF,#CFCFCF)" },
-    };
+  /**
+   * What each part tab says under its name: "Original" while the part shows the model's own look,
+   * otherwise the chosen colour or leather (name + round swatch).
+   */
+  const partChoice = (part: ShoePartConfig) => {
+    const st = customizerState[part.id];
+    const colorSet = st?.colorHex && st.colorHex !== "model" && st.colorHex !== part.defaultColorHex;
+    const leatherSet = st?.materialId && st.materialId !== part.defaultMaterialId;
+    if (colorSet) {
+      const col = colorList.find((c) => c.hex.toLowerCase() === st!.colorHex.toLowerCase());
+      return { changed: true, label: col?.name || st!.colorHex, key: st!.colorHex, style: { backgroundColor: st!.colorHex } };
+    }
+    if (leatherSet) {
+      const mat = materialList.find((m) => m.id === st!.materialId);
+      return {
+        changed: true,
+        label: mat?.name || st!.materialId,
+        key: st!.materialId,
+        style: {
+          backgroundColor: mat?.swatchHex || "#999999",
+          backgroundImage: mat?.textureUrl ? `url(${mat.textureUrl})` : undefined,
+          backgroundSize: "300%",
+          backgroundPosition: "center",
+          backgroundBlendMode: "multiply" as const,
+        },
+      };
+    }
+    return { changed: false, label: "Original", key: "original", style: {} };
   };
 
   // Horizontal mouse-wheel handler
@@ -308,7 +319,7 @@ export default function BottomControlDock({
             />
             {parts.map((part, idx) => {
               const isActive = part.id === activePartId;
-              const swatch = partSwatch(part.id);
+              const choice = partChoice(part);
               return (
                 <button
                   key={part.id}
@@ -316,21 +327,32 @@ export default function BottomControlDock({
                     partRefs.current[part.id] = el;
                   }}
                   onClick={() => onSelectPart(part.id)}
-                  className={`relative z-10 min-w-[104px] max-w-[150px] px-3 h-full flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors duration-200 ${
+                  className={`relative z-10 min-w-[108px] max-w-[156px] px-3 h-full flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors duration-200 ${
                     isActive ? "text-[#FFFFFF]" : "text-[#555555] hover:text-[#111111] hover:bg-[#E7E7E7]"
                   }`}
-                  title={part.name}
+                  title={`${part.name} – ${choice.changed ? choice.label : "Originalfarbe des Modells"}`}
                 >
-                  {/* chosen material / colour of this part */}
-                  <span
-                    key={`${swatch.key}`}
-                    className={`dock-pop w-[18px] h-[18px] rounded-full border shadow-sm ${
-                      isActive ? "border-white/70" : "border-black/15"
-                    }`}
-                    style={swatch.style}
-                  />
                   <span className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-center leading-[1.25] line-clamp-2">
                     {part.name}
+                  </span>
+                  {/* what this part shows now: "Original" or the chosen leather / colour */}
+                  <span
+                    key={choice.key}
+                    className={`dock-pop inline-flex items-center gap-1 max-w-full text-[9.5px] leading-none ${
+                      choice.changed
+                        ? isActive ? "text-white font-semibold" : "text-[#222222] font-semibold"
+                        : isActive ? "text-white/60" : "text-[#9A9A9A]"
+                    }`}
+                  >
+                    {choice.changed ? (
+                      <span
+                        className={`block shrink-0 w-[11px] h-[11px] rounded-full overflow-hidden border ${isActive ? "border-white/80" : "border-black/20"}`}
+                        style={choice.style}
+                      />
+                    ) : (
+                      <span className={`block shrink-0 w-[9px] h-[9px] rounded-full border ${isActive ? "border-white/60" : "border-[#B5B5B5]"}`} />
+                    )}
+                    <span className="truncate">{choice.label}</span>
                   </span>
                   <span className="sr-only">{`Teil ${idx + 1} von ${parts.length}`}</span>
                 </button>
