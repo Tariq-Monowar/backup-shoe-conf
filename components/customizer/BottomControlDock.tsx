@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState, useMemo } from "react";
+import React, { useRef, useState, useMemo, useLayoutEffect, useEffect } from "react";
 import {
   Layers,
   Palette,
@@ -193,6 +193,58 @@ export default function BottomControlDock({
     }
   };
 
+  // ---- Part bar: sliding highlight, step, keys, auto-scroll ----
+  const partTrackRef = useRef<HTMLDivElement>(null);
+  const partRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+  const activeIndex = Math.max(0, parts.findIndex((p) => p.id === activePartId));
+
+  useLayoutEffect(() => {
+    const el = partRefs.current[activePartId];
+    if (!el) return;
+    const place = () => setIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+    place();
+    el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [activePartId, parts]);
+
+  const stepPart = (dir: number) => {
+    if (!parts.length) return;
+    const next = parts[(activeIndex + dir + parts.length) % parts.length];
+    onSelectPart(next.id);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      if (e.key === "ArrowRight") stepPart(1);
+      if (e.key === "ArrowLeft") stepPart(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  /** Dot on each part tab: its chosen colour, else its leather swatch. */
+  const partSwatch = (partId: string) => {
+    const st = customizerState[partId];
+    if (!st) return { key: "none", style: { background: "linear-gradient(135deg,#FFFFFF,#CFCFCF)" } };
+    if (st.colorHex && st.colorHex !== "model") return { key: st.colorHex, style: { backgroundColor: st.colorHex } };
+    const mat = materialList.find((m) => m.id === st.materialId);
+    return {
+      key: st.materialId || "model",
+      style: mat
+        ? {
+            backgroundColor: mat.swatchHex,
+            backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
+            backgroundSize: "cover",
+            backgroundBlendMode: "multiply" as const,
+          }
+        : { background: "linear-gradient(135deg,#FFFFFF,#CFCFCF)" },
+    };
+  };
+
   // Horizontal mouse-wheel handler
   const handleWheelScroll = (e: React.WheelEvent<HTMLDivElement>) => {
     if (e.deltaY !== 0) {
@@ -230,39 +282,74 @@ export default function BottomControlDock({
   return (
     <footer className="w-full flex flex-col border-t border-[#DCDCDC] z-20 select-none shadow-[0_-2px_12px_rgba(0,0,0,0.06)] bg-[#ECECEC]">
       {/* =========================================================================
-          ROW 1 — Part Selector Bar (Dynamic Segmentation per Model)
+          ROW 1 — Part Selector Bar: full names, sliding highlight, chosen-material dot,
+          prev / next + counter, ← → keys, active part scrolls into view
          ========================================================================= */}
-      <div className="w-full h-[76px] flex items-stretch justify-center bg-[#F1F1F1] border-b border-[#DCDCDC] overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-        <div className="flex items-stretch justify-center w-full max-w-[1100px] h-full">
-          {parts.map((part) => {
-            const isActive = part.id === activePartId;
-            return (
-              <button
-                key={part.id}
-                onClick={() => onSelectPart(part.id)}
-                className={`flex-1 min-w-[85px] max-w-[125px] h-full flex flex-col items-center justify-center cursor-pointer transition-colors px-1 ${
-                  isActive
-                    ? "bg-gradient-to-b from-[#333333] to-[#222222] text-[#FFFFFF]"
-                    : "bg-transparent text-[#555555] hover:bg-[#E5E5E5] hover:text-[#222222]"
-                }`}
-              >
-                {/* Silhouette Icon with highlighted part */}
-                {/* <div className="w-[48px] h-[30px] flex items-center justify-center mb-1">
-                  <ShoePartSilhouette partId={part.id} isActive={isActive} />
-                </div> */}
+      <div className="w-full h-[76px] flex items-stretch bg-[#F1F1F1] border-b border-[#DCDCDC]">
+        <button
+          onClick={() => stepPart(-1)}
+          className="w-11 shrink-0 flex items-center justify-center text-[#555555] hover:text-[#111111] hover:bg-[#E5E5E5] transition-colors active:scale-90"
+          title="Vorheriges Teil (←)"
+          aria-label="Vorheriges Teil"
+        >
+          <ChevronLeft size={18} />
+        </button>
 
-                {/* Tiny uppercase tracking-wider label */}
-                <span
-                  className={`text-[9.5px] font-bold tracking-[0.16em] uppercase text-center truncate w-full px-1 ${
-                    isActive ? "text-[#FFFFFF]" : "text-[#555555]"
+        <div
+          ref={partTrackRef}
+          className="relative flex-1 overflow-x-auto scroll-smooth [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+        >
+          <div className="relative flex items-stretch h-full w-max min-w-full justify-center">
+            {/* sliding highlight behind the active part */}
+            <div
+              aria-hidden
+              className="absolute top-0 bottom-0 rounded-none bg-gradient-to-b from-[#333333] to-[#1C1C1C] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_4px_14px_rgba(0,0,0,0.18)]"
+              style={{ left: indicator.left, width: indicator.width, opacity: indicator.width ? 1 : 0 }}
+            />
+            {parts.map((part, idx) => {
+              const isActive = part.id === activePartId;
+              const swatch = partSwatch(part.id);
+              return (
+                <button
+                  key={part.id}
+                  ref={(el) => {
+                    partRefs.current[part.id] = el;
+                  }}
+                  onClick={() => onSelectPart(part.id)}
+                  className={`relative z-10 min-w-[104px] max-w-[150px] px-3 h-full flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors duration-200 ${
+                    isActive ? "text-[#FFFFFF]" : "text-[#555555] hover:text-[#111111] hover:bg-[#E7E7E7]"
                   }`}
+                  title={part.name}
                 >
-                  {part.name}
-                </span>
-              </button>
-            );
-          })}
+                  {/* chosen material / colour of this part */}
+                  <span
+                    key={`${swatch.key}`}
+                    className={`dock-pop w-[18px] h-[18px] rounded-full border shadow-sm ${
+                      isActive ? "border-white/70" : "border-black/15"
+                    }`}
+                    style={swatch.style}
+                  />
+                  <span className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-center leading-[1.25] line-clamp-2">
+                    {part.name}
+                  </span>
+                  <span className="sr-only">{`Teil ${idx + 1} von ${parts.length}`}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        <div className="shrink-0 hidden sm:flex items-center px-2 text-[10px] font-bold tracking-widest text-[#888888] tabular-nums">
+          {activeIndex + 1} / {parts.length}
+        </div>
+        <button
+          onClick={() => stepPart(1)}
+          className="w-11 shrink-0 flex items-center justify-center text-[#555555] hover:text-[#111111] hover:bg-[#E5E5E5] transition-colors active:scale-90"
+          title="Nächstes Teil (→)"
+          aria-label="Nächstes Teil"
+        >
+          <ChevronRight size={18} />
+        </button>
       </div>
 
       {/* =========================================================================
@@ -332,7 +419,7 @@ export default function BottomControlDock({
           ROW 2 CONTENT: FULL-WIDTH MATERIALS VIEW WITH 6 EXACT CATEGORIES
          ========================================================================= */}
       {viewMode === "leathers" && (
-        <div className="w-full flex flex-col bg-[#ECECEC] px-3 sm:px-6 py-2">
+        <div key={`leathers-${currentPart.id}`} className="dock-fade-up w-full flex flex-col bg-[#ECECEC] px-3 sm:px-6 py-2">
           {/* Exact 6 Category Tabs (+ Alle) */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 [&::-webkit-scrollbar]:hidden">
             {LEATHER_CATEGORIES.map((cat) => {
@@ -386,14 +473,19 @@ export default function BottomControlDock({
                     onMouseEnter={() => onHoverMaterial?.(mat.id)}
                     onMouseLeave={() => onHoverMaterial?.(null)}
                     title={`${mat.name} (${mat.subtitle || mat.category})`}
-                    className={`group flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] border transition-all shrink-0 cursor-pointer ${
+                    className={`group relative flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] border transition-all duration-200 shrink-0 cursor-pointer active:scale-[0.97] ${
                       isSelected
-                        ? "border-[#111111] ring-2 ring-[#111111] shadow-sm"
-                        : "border-[#D4D4D4] hover:border-[#999999]"
+                        ? "border-[#111111] ring-2 ring-[#111111] shadow-md"
+                        : "border-[#D4D4D4] hover:border-[#999999] hover:-translate-y-0.5 hover:shadow-md"
                     }`}
                   >
+                    {isSelected ? (
+                      <span className="dock-pop absolute -top-1.5 -right-1.5 w-[18px] h-[18px] rounded-full bg-[#111111] text-white flex items-center justify-center shadow">
+                        <Check size={11} strokeWidth={3} />
+                      </span>
+                    ) : null}
                     <div
-                      className="w-[34px] h-[34px] rounded-[7px] overflow-hidden shrink-0 border border-[#DDDDDD] relative"
+                      className="w-[34px] h-[34px] rounded-[7px] overflow-hidden shrink-0 border border-[#DDDDDD] relative transition-transform duration-200 group-hover:scale-110"
                       style={{
                         backgroundColor: mat.swatchHex,
                         backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
@@ -445,7 +537,7 @@ export default function BottomControlDock({
 
       {/* FULL-WIDTH COLORS MODE */}
       {viewMode === "colors" && (
-        <div className="w-full flex items-center gap-2 bg-[#ECECEC] px-3 sm:px-6 py-3">
+        <div key={`colors-${currentPart.id}`} className="dock-fade-up w-full flex items-center gap-2 bg-[#ECECEC] px-3 sm:px-6 py-3">
           <button
             onClick={() => scrollTrack(colorTrackRef, -260)}
             className="w-8 h-8 rounded-full bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] text-[#222222] shadow-sm border border-[#CECECE] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
@@ -467,16 +559,18 @@ export default function BottomControlDock({
                   key={col.id}
                   onClick={() => onSelectColor(currentPart.id, col.hex)}
                   title={`${col.name} (${col.hex})`}
-                  className={`group flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-[#FFFFFF] border transition-all shrink-0 cursor-pointer ${
+                  className={`group flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-[#FFFFFF] border transition-all duration-200 shrink-0 cursor-pointer active:scale-[0.96] ${
                     isSelected
-                      ? "border-[#111111] ring-2 ring-[#111111] shadow-sm"
-                      : "border-[#D4D4D4] hover:border-[#999999]"
+                      ? "border-[#111111] ring-2 ring-[#111111] shadow-md"
+                      : "border-[#D4D4D4] hover:border-[#999999] hover:-translate-y-0.5 hover:shadow-md"
                   }`}
                 >
                   <div
-                    className="w-[24px] h-[24px] rounded-full border border-black/10 shrink-0"
+                    className="w-[24px] h-[24px] rounded-full border border-black/10 shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-110"
                     style={{ backgroundColor: col.hex }}
-                  />
+                  >
+                    {isSelected ? <Check key={col.hex} size={12} strokeWidth={3} className="dock-pop text-white mix-blend-difference" /> : null}
+                  </div>
                   <span className="text-[11px] font-bold text-[#222222] pr-1">
                     {col.name}
                   </span>
@@ -497,7 +591,7 @@ export default function BottomControlDock({
 
       {/* SPLIT VIEW MODE */}
       {viewMode === "split" && (
-        <div className="w-full h-[78px] bg-[#ECECEC] grid grid-cols-2 divide-x divide-[#D0D0D0] px-2 sm:px-6">
+        <div key={`split-${currentPart.id}`} className="dock-fade-up w-full h-[78px] bg-[#ECECEC] grid grid-cols-2 divide-x divide-[#D0D0D0] px-2 sm:px-6">
           {/* Left Track: Leathers */}
           <div className="flex items-center gap-1 sm:gap-2 overflow-hidden pr-2 sm:pr-4 relative">
             <button
