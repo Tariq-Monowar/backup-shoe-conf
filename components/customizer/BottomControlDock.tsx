@@ -11,11 +11,15 @@ import {
   X,
   Search,
   Check,
+  RotateCcw,
 } from "lucide-react";
 import {
   ShoePartConfig,
   LEATHER_TYPES,
+  ALL_MATERIALS,
   COLOR_SWATCHES,
+  SOLE_COLOR_SWATCHES,
+  isSolePart,
 } from "@/data/customizerConfig";
 
 interface BottomControlDockProps {
@@ -26,6 +30,7 @@ interface BottomControlDockProps {
   onSelectMaterial: (partId: string, materialId: string) => void;
   onSelectColor: (partId: string, colorHex: string) => void;
   onHoverMaterial?: (materialId: string | null) => void;
+  onResetPart?: (partId: string) => void;
 }
 
 // Custom Silhouette SVG highlighting a specific shoe part in crisp white
@@ -117,7 +122,10 @@ function ShoePartSilhouette({
       )}
 
       {/* Sole */}
-      {normId === "sole" && (
+      {(normId === "sole" ||
+        normId === "midsole" ||
+        normId === "outsole" ||
+        normId === "upper_sole") && (
         <path
           d="M 8 29 C 18 32, 40 33, 52 29 L 52 32 C 40 34, 18 34, 8 31 Z"
           fill={highlightColor}
@@ -135,16 +143,7 @@ function ShoePartSilhouette({
   );
 }
 
-// Exact 6 categories + Alle matching Digitale Farbkarte
-const LEATHER_CATEGORIES = [
-  { id: "all", label: "Alle", count: 58 },
-  { id: "Kalbleder Vitello", label: "Kalbleder Vitello", count: 12 },
-  { id: "Nappa (Weiches Glattleder)", label: "Nappa (Weiches Glattleder)", count: 7 },
-  { id: "Softvelour Leder", label: "Softvelour Leder", count: 12 },
-  { id: "Nubukleder", label: "Nubukleder", count: 6 },
-  { id: "Hirschleder", label: "Hirschleder", count: 4 },
-  { id: "Sonstige", label: "Sonstige", count: 17 },
-];
+const ALL_COLOR_SWATCHES = [...SOLE_COLOR_SWATCHES, ...COLOR_SWATCHES];
 
 export default function BottomControlDock({
   parts,
@@ -154,6 +153,7 @@ export default function BottomControlDock({
   onSelectMaterial,
   onSelectColor,
   onHoverMaterial,
+  onResetPart,
 }: BottomControlDockProps) {
   const currentPart =
     parts.find((p) => p.id === activePartId) || parts[0] || {
@@ -168,8 +168,45 @@ export default function BottomControlDock({
     colorHex: currentPart.defaultColorHex,
   };
 
-  const materialList = LEATHER_TYPES; // 58 items
-  const colorList = COLOR_SWATCHES;   // authentic solid colors
+  const isSole = isSolePart(currentPart.id);
+
+  // Filter materials and colors strictly by current part's allowed lists
+  const materialList = useMemo(() => {
+    const allowed = currentPart.allowedMaterials;
+    if (!allowed || allowed.length === 0) return LEATHER_TYPES;
+    const allowedSet = new Set(allowed);
+    return ALL_MATERIALS.filter((m) => allowedSet.has(m.id));
+  }, [currentPart.allowedMaterials]);
+
+  const colorList = useMemo(() => {
+    const allowed = currentPart.allowedColors;
+    const source = isSole ? SOLE_COLOR_SWATCHES : COLOR_SWATCHES;
+    const allowedHexSet =
+      allowed && allowed.length > 0
+        ? new Set(allowed.map((h) => h.toLowerCase()))
+        : null;
+    const seenHex = new Set<string>();
+    return source.filter((c) => {
+      const hex = c.hex.toLowerCase();
+      if (allowedHexSet && !allowedHexSet.has(hex)) return false;
+      if (seenHex.has(hex)) return false;
+      seenHex.add(hex);
+      return true;
+    });
+  }, [currentPart.allowedColors, isSole]);
+
+  // Dynamic category tabs matching only categories available on the current part
+  const visibleCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const m of materialList) {
+      counts.set(m.category, (counts.get(m.category) || 0) + 1);
+    }
+    const cats = [{ id: "all", label: "Alle", count: materialList.length }];
+    for (const [cat, count] of counts.entries()) {
+      cats.push({ id: cat, label: cat, count });
+    }
+    return cats;
+  }, [materialList]);
 
   // View state: 'split' | 'leathers' | 'colors'
   const [viewMode, setViewMode] = useState<"split" | "leathers" | "colors">("leathers");
@@ -238,11 +275,13 @@ export default function BottomControlDock({
     const colorSet = !!st?.colorHex && !keep.includes(st.colorHex) && !leatherOwn.includes(st.colorHex);
     const leatherSet = !!st && (leatherOwn.includes(st.colorHex) || (!!st.materialId && st.materialId !== part.defaultMaterialId));
     if (colorSet) {
-      const col = colorList.find((c) => c.hex.toLowerCase() === st!.colorHex.toLowerCase());
+      const col = (isSolePart(part.id) ? SOLE_COLOR_SWATCHES : ALL_COLOR_SWATCHES).find(
+        (c) => c.hex.toLowerCase() === st!.colorHex.toLowerCase()
+      );
       return { changed: true, label: col?.name || st!.colorHex, key: st!.colorHex, style: { backgroundColor: st!.colorHex } };
     }
     if (leatherSet) {
-      const mat = materialList.find((m) => m.id === st!.materialId);
+      const mat = ALL_MATERIALS.find((m) => m.id === st!.materialId);
       return {
         changed: true,
         label: mat?.name || st!.materialId,
@@ -266,19 +305,37 @@ export default function BottomControlDock({
     }
   };
 
+  const effectiveCategory = useMemo(() => {
+    return visibleCategories.some(
+      (c) => c.id.toLowerCase() === activeCategory.toLowerCase()
+    )
+      ? activeCategory
+      : "all";
+  }, [visibleCategories, activeCategory]);
+
+  const isMaterialSelected = (matId: string) => {
+    if (
+      isSole &&
+      (currentPartState.colorHex === "model" || currentPartState.colorHex === "default")
+    ) {
+      return false;
+    }
+    return currentPartState.materialId === matId;
+  };
+
   // Filtered materials based on active category
   const filteredMaterials = useMemo(() => {
-    if (activeCategory === "all") return materialList;
+    if (effectiveCategory === "all") return materialList;
     return materialList.filter(
-      (m) => m.category.toLowerCase() === activeCategory.toLowerCase()
+      (m) => m.category.toLowerCase() === effectiveCategory.toLowerCase()
     );
-  }, [materialList, activeCategory]);
+  }, [materialList, effectiveCategory]);
 
   // Filtered list for Digitale Farbkarte Modal
   const modalMaterials = useMemo(() => {
     let list = materialList;
-    if (activeCategory !== "all") {
-      list = list.filter((m) => m.category.toLowerCase() === activeCategory.toLowerCase());
+    if (effectiveCategory !== "all") {
+      list = list.filter((m) => m.category.toLowerCase() === effectiveCategory.toLowerCase());
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -291,18 +348,18 @@ export default function BottomControlDock({
       );
     }
     return list;
-  }, [materialList, activeCategory, searchQuery]);
+  }, [materialList, effectiveCategory, searchQuery]);
 
   return (
-    <footer className="w-full flex flex-col border-t border-[#DCDCDC] z-20 select-none shadow-[0_-2px_12px_rgba(0,0,0,0.06)] bg-[#ECECEC]">
+    <footer className="w-full flex flex-col border-t border-[#E5E2DC] z-20 select-none shadow-[0_-8px_30px_rgba(0,0,0,0.06)] bg-white/95 backdrop-blur-md">
       {/* =========================================================================
           ROW 1 — Part Selector Bar: full names, sliding highlight, chosen-material dot,
           prev / next + counter, ← → keys, active part scrolls into view
          ========================================================================= */}
-      <div className="w-full h-[76px] flex items-stretch bg-[#F1F1F1] border-b border-[#DCDCDC]">
+      <div className="w-full h-[76px] flex items-stretch bg-[#FAF8F5] border-b border-[#E5E2DC]">
         <button
           onClick={() => stepPart(-1)}
-          className="w-11 shrink-0 flex items-center justify-center text-[#555555] hover:text-[#111111] hover:bg-[#E5E5E5] transition-colors active:scale-90"
+          className="w-11 shrink-0 flex items-center justify-center text-[#666666] hover:text-[#1B362D] hover:bg-[#EFECE6] transition-colors active:scale-90"
           title="Vorheriges Teil (←)"
           aria-label="Vorheriges Teil"
         >
@@ -317,11 +374,11 @@ export default function BottomControlDock({
             {/* sliding highlight behind the active part */}
             <div
               aria-hidden
-              className="absolute top-0 bottom-0 bg-gradient-to-b from-[#2E2E2E] to-[#161616] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_6px_18px_rgba(0,0,0,0.22)]"
+              className="absolute top-0 bottom-0 bg-gradient-to-b from-[#234336] to-[#152D23] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-[0_4px_16px_rgba(21,45,35,0.22)]"
               style={{ left: indicator.left, width: indicator.width, opacity: indicator.width ? 1 : 0 }}
             >
-              {/* same cyan as the glow on the 3D shoe */}
-              <span className="absolute left-3 right-3 bottom-0 h-[3px] bg-[#00B4D8]" />
+              {/* Luxury gold accent line */}
+              <span className="absolute left-3 right-3 bottom-0 h-[2.5px] bg-[#E5C35C] rounded-full" />
             </div>
             {parts.map((part, idx) => {
               const isActive = part.id === activePartId;
@@ -334,40 +391,55 @@ export default function BottomControlDock({
                   }}
                   onClick={() => onSelectPart(part.id)}
                   className={`relative z-10 min-w-[108px] max-w-[156px] px-3 h-full flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors duration-200 ${
-                    isActive ? "text-[#FFFFFF]" : "text-[#555555] hover:text-[#111111] hover:bg-[#E7E7E7]"
+                    isActive ? "text-[#FFFFFF]" : "text-[#555555] hover:text-[#1B362D] hover:bg-[#EFECE6]"
                   }`}
                   title={`${part.name} – ${choice.changed ? choice.label : "Originalfarbe des Modells"}`}
                 >
-                  <span className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-center leading-[1.25] line-clamp-2">
+                  <span className="text-[10px] font-bold tracking-[0.14em] uppercase text-center leading-[1.25] line-clamp-2">
                     {part.name}
                   </span>
                   {/* what this part shows now: "Original" or the chosen leather / colour */}
-                  <span
-                    key={choice.key}
-                    className={`dock-pop inline-flex items-center gap-1 max-w-full text-[9.5px] leading-none ${
-                      choice.changed
-                        ? isActive ? "text-white font-semibold" : "text-[#222222] font-semibold"
-                        : isActive ? "text-white/60" : "text-[#9A9A9A]"
-                    }`}
-                  >
-                    {/* circles via clip-path: globals.css forces square corners everywhere */}
-                    {choice.changed ? (
+                  <div className="flex items-center gap-1">
+                    <span
+                      key={choice.key}
+                      className={`dock-pop inline-flex items-center gap-1 max-w-full text-[9.5px] leading-none ${
+                        choice.changed
+                          ? isActive ? "text-white font-semibold" : "text-[#1B362D] font-semibold"
+                          : isActive ? "text-white/60" : "text-[#8A8A8A]"
+                      }`}
+                    >
+                      {/* circles via clip-path */}
+                      {choice.changed ? (
+                        <span
+                          className={`block shrink-0 w-[12px] h-[12px] ${isActive ? "bg-white/80" : "bg-black/25"} p-[1.5px]`}
+                          style={{ clipPath: "circle(50%)" }}
+                        >
+                          <span className="block w-full h-full" style={{ ...choice.style, clipPath: "circle(50%)" }} />
+                        </span>
+                      ) : (
+                        <span
+                          className={`block shrink-0 w-[9px] h-[9px] ${isActive ? "bg-white/55" : "bg-[#B5B5B5]"} p-[1.5px]`}
+                          style={{ clipPath: "circle(50%)" }}
+                        >
+                          <span className={`block w-full h-full ${isActive ? "bg-[#1E1E1E]" : "bg-[#FAF8F5]"}`} style={{ clipPath: "circle(50%)" }} />
+                        </span>
+                      )}
+                      <span className="truncate">{choice.label}</span>
+                    </span>
+
+                    {choice.changed && isActive && onResetPart && (
                       <span
-                        className={`block shrink-0 w-[12px] h-[12px] ${isActive ? "bg-white/80" : "bg-black/25"} p-[1.5px]`}
-                        style={{ clipPath: "circle(50%)" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onResetPart(part.id);
+                        }}
+                        className="p-0.5 rounded-full hover:bg-white/20 text-white/70 hover:text-white transition-colors cursor-pointer"
+                        title={`${part.name} zurücksetzen`}
                       >
-                        <span className="block w-full h-full" style={{ ...choice.style, clipPath: "circle(50%)" }} />
-                      </span>
-                    ) : (
-                      <span
-                        className={`block shrink-0 w-[9px] h-[9px] ${isActive ? "bg-white/55" : "bg-[#B5B5B5]"} p-[1.5px]`}
-                        style={{ clipPath: "circle(50%)" }}
-                      >
-                        <span className={`block w-full h-full ${isActive ? "bg-[#1E1E1E]" : "bg-[#F1F1F1]"}`} style={{ clipPath: "circle(50%)" }} />
+                        <RotateCcw size={10} />
                       </span>
                     )}
-                    <span className="truncate">{choice.label}</span>
-                  </span>
+                  </div>
                   <span className="sr-only">{`Teil ${idx + 1} von ${parts.length}`}</span>
                 </button>
               );
@@ -380,7 +452,7 @@ export default function BottomControlDock({
         </div>
         <button
           onClick={() => stepPart(1)}
-          className="w-11 shrink-0 flex items-center justify-center text-[#555555] hover:text-[#111111] hover:bg-[#E5E5E5] transition-colors active:scale-90"
+          className="w-11 shrink-0 flex items-center justify-center text-[#666666] hover:text-[#1B362D] hover:bg-[#EFECE6] transition-colors active:scale-90"
           title="Nächstes Teil (→)"
           aria-label="Nächstes Teil"
         >
@@ -391,21 +463,25 @@ export default function BottomControlDock({
       {/* =========================================================================
           ROW 2 TOOLBAR HEADER — Mode Switcher Tabs + "Digitale Farbkarte" Button
          ========================================================================= */}
-      <div className="w-full h-[38px] bg-[#E4E4E4] border-b border-[#D8D8D8] px-3 sm:px-6 flex items-center justify-between">
+      <div className="w-full h-[40px] bg-[#FAF8F5] border-b border-[#E5E2DC] px-3 sm:px-6 flex items-center justify-between">
         {/* Left: View Mode Tabs */}
         <div className="flex items-center gap-1 sm:gap-2">
           <button
             onClick={() => setViewMode("leathers")}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-semibold transition-all ${
               viewMode === "leathers"
-                ? "bg-[#FFFFFF] text-[#111111] shadow-sm border border-[#CCCCCC]"
-                : "text-[#666666] hover:text-[#111111] hover:bg-[#ECECEC]"
+                ? "bg-[#1B362D] text-white shadow-xs border border-[#1B362D]"
+                : "text-[#666666] hover:text-[#1B362D] hover:bg-[#EFECE6] border border-transparent"
             }`}
-            title="Materialien & Leder (58)"
+            title={isSole ? `Sohlenmaterial (${materialList.length})` : `Materialien & Leder (${materialList.length})`}
           >
             <Layers size={13} strokeWidth={2} />
-            <span>Materialien & Leder</span>
-            <span className="text-[10px] bg-[#D4D4D4] px-1.5 py-0.2 rounded-full font-bold text-[#333333]">
+            <span>{isSole ? "Sohlenmaterial" : "Materialien & Leder"}</span>
+            <span
+              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                viewMode === "leathers" ? "bg-white/20 text-white" : "bg-[#E5E0D8] text-[#444444]"
+              }`}
+            >
               {materialList.length}
             </span>
           </button>
@@ -414,14 +490,18 @@ export default function BottomControlDock({
             onClick={() => setViewMode("colors")}
             className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-semibold transition-all ${
               viewMode === "colors"
-                ? "bg-[#FFFFFF] text-[#111111] shadow-sm border border-[#CCCCCC]"
-                : "text-[#666666] hover:text-[#111111] hover:bg-[#ECECEC]"
+                ? "bg-[#1B362D] text-white shadow-xs border border-[#1B362D]"
+                : "text-[#666666] hover:text-[#1B362D] hover:bg-[#EFECE6] border border-transparent"
             }`}
-            title="Farben"
+            title={isSole ? "Sohlenfarben" : "Farben"}
           >
             <Palette size={13} strokeWidth={2} />
-            <span>Farben</span>
-            <span className="text-[10px] bg-[#D4D4D4] px-1.5 py-0.2 rounded-full font-bold text-[#333333]">
+            <span>{isSole ? "Sohlenfarben" : "Farben"}</span>
+            <span
+              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                viewMode === "colors" ? "bg-white/20 text-white" : "bg-[#E5E0D8] text-[#444444]"
+              }`}
+            >
               {colorList.length}
             </span>
           </button>
@@ -430,8 +510,8 @@ export default function BottomControlDock({
             onClick={() => setViewMode("split")}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all ${
               viewMode === "split"
-                ? "bg-[#FFFFFF] text-[#111111] shadow-sm border border-[#CCCCCC]"
-                : "text-[#666666] hover:text-[#111111] hover:bg-[#ECECEC]"
+                ? "bg-[#1B362D] text-white shadow-xs border border-[#1B362D]"
+                : "text-[#666666] hover:text-[#1B362D] hover:bg-[#EFECE6] border border-transparent"
             }`}
             title="Split View"
           >
@@ -443,7 +523,7 @@ export default function BottomControlDock({
         {/* Right: Digitale Farbkarte Button */}
         <button
           onClick={() => setIsGridModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold bg-[#FFFFFF] hover:bg-[#F8F8F8] text-[#111111] border border-[#CCCCCC] shadow-sm transition-all active:scale-95"
+          className="flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold bg-white hover:bg-[#FAF9F6] text-[#1B362D] border border-[#E5E2DC] shadow-xs transition-all active:scale-95 cursor-pointer"
           title="Digitale Farbkarte öffnen"
         >
           <LayoutGrid size={13} strokeWidth={2} />
@@ -455,27 +535,27 @@ export default function BottomControlDock({
           ROW 2 CONTENT: FULL-WIDTH MATERIALS VIEW WITH 6 EXACT CATEGORIES
          ========================================================================= */}
       {viewMode === "leathers" && (
-        <div key={`leathers-${currentPart.id}`} className="dock-fade-up w-full flex flex-col bg-[#ECECEC] px-3 sm:px-6 py-2">
-          {/* Exact 6 Category Tabs (+ Alle) */}
+        <div key={`leathers-${currentPart.id}`} className="dock-fade-up w-full flex flex-col bg-[#F8F7F3] border-t border-[#E5E2DC] px-3 sm:px-6 py-2">
+          {/* Dynamic Category Tabs (+ Alle) */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 [&::-webkit-scrollbar]:hidden">
-            {LEATHER_CATEGORIES.map((cat) => {
-              const isCatActive = activeCategory.toLowerCase() === cat.id.toLowerCase();
+            {visibleCategories.map((cat) => {
+              const isCatActive = effectiveCategory.toLowerCase() === cat.id.toLowerCase();
               return (
                 <button
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 cursor-pointer ${
                     isCatActive
-                      ? "bg-[#111111] text-[#FFFFFF]"
-                      : "bg-[#DFDFDF] text-[#555555] hover:bg-[#D0D0D0] hover:text-[#222222]"
+                      ? "bg-[#1B362D] text-white shadow-xs"
+                      : "bg-[#EAE7E0] text-[#555555] hover:bg-[#DED9CF] hover:text-[#1A1A1A]"
                   }`}
                 >
                   <span>{cat.label}</span>
                   <span
                     className={`text-[9.5px] px-1.5 py-0.2 rounded-full ${
                       isCatActive
-                        ? "bg-[#333333] text-[#FFFFFF]"
-                        : "bg-[#CCCCCC] text-[#444444]"
+                        ? "bg-[#142A23] text-white/90"
+                        : "bg-[#D5D0C6] text-[#444444]"
                     }`}
                   >
                     {cat.count}
@@ -489,7 +569,7 @@ export default function BottomControlDock({
           <div className="flex items-center gap-2 relative mt-1">
             <button
               onClick={() => scrollTrack(leatherTrackRef, -260)}
-              className="w-8 h-8 rounded-full bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] text-[#222222] shadow-sm border border-[#CECECE] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              className="w-8 h-8 rounded-full bg-white/95 hover:bg-white text-[#1B362D] shadow-xs border border-[#E5E2DC] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10 cursor-pointer"
               title="Nach links scrollen"
             >
               <ChevronLeft size={18} />
@@ -498,10 +578,10 @@ export default function BottomControlDock({
             <div
               ref={leatherTrackRef}
               onWheel={handleWheelScroll}
-              className="flex items-center gap-2.5 overflow-x-auto py-2 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[6px] [&::-webkit-scrollbar-track]:bg-[#DFDFDF] [&::-webkit-scrollbar-thumb]:bg-[#9E9E9E] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#555555]"
+              className="flex items-center gap-2.5 overflow-x-auto py-2 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[6px] [&::-webkit-scrollbar-track]:bg-[#EAE7E0] [&::-webkit-scrollbar-thumb]:bg-[#C5C0B4] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#8E8A7F]"
             >
               {filteredMaterials.map((mat) => {
-                const isSelected = currentPartState.materialId === mat.id;
+                const isSelected = isMaterialSelected(mat.id);
                 return (
                   <button
                     key={mat.id}
@@ -509,19 +589,19 @@ export default function BottomControlDock({
                     onMouseEnter={() => onHoverMaterial?.(mat.id)}
                     onMouseLeave={() => onHoverMaterial?.(null)}
                     title={`${mat.name} (${mat.subtitle || mat.category})`}
-                    className={`group relative flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] border transition-all duration-200 shrink-0 cursor-pointer active:scale-[0.97] ${
+                    className={`group relative flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-white border transition-all duration-200 shrink-0 cursor-pointer active:scale-[0.97] ${
                       isSelected
-                        ? "border-[#111111] ring-2 ring-[#111111] shadow-md"
-                        : "border-[#D4D4D4] hover:border-[#999999] hover:-translate-y-0.5 hover:shadow-md"
+                        ? "border-[#1B362D] ring-2 ring-offset-1 ring-[#1B362D] shadow-md"
+                        : "border-[#E5E2DC] hover:border-[#1B362D]/60 hover:-translate-y-0.5 hover:shadow-md"
                     }`}
                   >
                     {isSelected ? (
-                      <span className="dock-pop absolute -top-1.5 -right-1.5 w-[18px] h-[18px] rounded-full bg-[#111111] text-white flex items-center justify-center shadow">
+                      <span className="dock-pop absolute -top-1.5 -right-1.5 w-[18px] h-[18px] rounded-full bg-[#1B362D] text-white flex items-center justify-center shadow">
                         <Check size={11} strokeWidth={3} />
                       </span>
                     ) : null}
                     <div
-                      className="w-[34px] h-[34px] rounded-[7px] overflow-hidden shrink-0 border border-[#DDDDDD] relative transition-transform duration-200 group-hover:scale-110"
+                      className="w-[34px] h-[34px] rounded-[7px] overflow-hidden shrink-0 border border-[#E5E2DC] relative transition-transform duration-200 group-hover:scale-110"
                       style={{
                         backgroundColor: mat.swatchHex,
                         backgroundImage: mat.textureUrl ? `url(${mat.textureUrl})` : undefined,
@@ -562,7 +642,7 @@ export default function BottomControlDock({
 
             <button
               onClick={() => scrollTrack(leatherTrackRef, 260)}
-              className="w-8 h-8 rounded-full bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] text-[#222222] shadow-sm border border-[#CECECE] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              className="w-8 h-8 rounded-full bg-white/95 hover:bg-white text-[#1B362D] shadow-xs border border-[#E5E2DC] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10 cursor-pointer"
               title="Nach rechts scrollen"
             >
               <ChevronRight size={18} />
@@ -573,10 +653,10 @@ export default function BottomControlDock({
 
       {/* FULL-WIDTH COLORS MODE */}
       {viewMode === "colors" && (
-        <div key={`colors-${currentPart.id}`} className="dock-fade-up w-full flex items-center gap-2 bg-[#ECECEC] px-3 sm:px-6 py-3">
+        <div key={`colors-${currentPart.id}`} className="dock-fade-up w-full flex items-center gap-2 bg-[#F8F7F3] border-t border-[#E5E2DC] px-3 sm:px-6 py-3">
           <button
             onClick={() => scrollTrack(colorTrackRef, -260)}
-            className="w-8 h-8 rounded-full bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] text-[#222222] shadow-sm border border-[#CECECE] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+            className="w-8 h-8 rounded-full bg-white/95 hover:bg-white text-[#1B362D] shadow-xs border border-[#E5E2DC] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10 cursor-pointer"
             title="Scroll Colors Left"
           >
             <ChevronLeft size={18} />
@@ -585,7 +665,7 @@ export default function BottomControlDock({
           <div
             ref={colorTrackRef}
             onWheel={handleWheelScroll}
-            className="flex items-center gap-3 overflow-x-auto py-2 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[6px] [&::-webkit-scrollbar-track]:bg-[#DFDFDF] [&::-webkit-scrollbar-thumb]:bg-[#9E9E9E] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#555555]"
+            className="flex items-center gap-3 overflow-x-auto py-2 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[6px] [&::-webkit-scrollbar-track]:bg-[#EAE7E0] [&::-webkit-scrollbar-thumb]:bg-[#C5C0B4] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#8E8A7F]"
           >
             {colorList.map((col) => {
               const isSelected =
@@ -595,10 +675,10 @@ export default function BottomControlDock({
                   key={col.id}
                   onClick={() => onSelectColor(currentPart.id, col.hex)}
                   title={`${col.name} (${col.hex})`}
-                  className={`group flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-[#FFFFFF] border transition-all duration-200 shrink-0 cursor-pointer active:scale-[0.96] ${
+                  className={`group flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-white border transition-all duration-200 shrink-0 cursor-pointer active:scale-[0.96] ${
                     isSelected
-                      ? "border-[#111111] ring-2 ring-[#111111] shadow-md"
-                      : "border-[#D4D4D4] hover:border-[#999999] hover:-translate-y-0.5 hover:shadow-md"
+                      ? "border-[#1B362D] ring-2 ring-offset-1 ring-[#1B362D] shadow-md"
+                      : "border-[#E5E2DC] hover:border-[#1B362D]/60 hover:-translate-y-0.5 hover:shadow-md"
                   }`}
                 >
                   <div
@@ -617,7 +697,7 @@ export default function BottomControlDock({
 
           <button
             onClick={() => scrollTrack(colorTrackRef, 260)}
-            className="w-8 h-8 rounded-full bg-[#FFFFFF]/95 hover:bg-[#FFFFFF] text-[#222222] shadow-sm border border-[#CECECE] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+            className="w-8 h-8 rounded-full bg-white/95 hover:bg-white text-[#1B362D] shadow-xs border border-[#E5E2DC] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10 cursor-pointer"
             title="Scroll Colors Right"
           >
             <ChevronRight size={18} />
@@ -627,12 +707,12 @@ export default function BottomControlDock({
 
       {/* SPLIT VIEW MODE */}
       {viewMode === "split" && (
-        <div key={`split-${currentPart.id}`} className="dock-fade-up w-full h-[78px] bg-[#ECECEC] grid grid-cols-2 divide-x divide-[#D0D0D0] px-2 sm:px-6">
+        <div key={`split-${currentPart.id}`} className="dock-fade-up w-full h-[78px] bg-[#F8F7F3] border-t border-[#E5E2DC] grid grid-cols-2 divide-x divide-[#E5E2DC] px-2 sm:px-6">
           {/* Left Track: Leathers */}
           <div className="flex items-center gap-1 sm:gap-2 overflow-hidden pr-2 sm:pr-4 relative">
             <button
               onClick={() => scrollTrack(leatherTrackRef, -180)}
-              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              className="w-7 h-7 rounded-full bg-white/95 hover:bg-white text-[#1B362D] shadow-xs border border-[#E5E2DC] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10 cursor-pointer"
               title="Scroll Left"
             >
               <ChevronLeft size={16} />
@@ -641,10 +721,10 @@ export default function BottomControlDock({
             <div
               ref={leatherTrackRef}
               onWheel={handleWheelScroll}
-              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2.5 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-track]:bg-[#DFDFDF] [&::-webkit-scrollbar-thumb]:bg-[#A5A5A5] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#666666]"
+              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2.5 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-track]:bg-[#EAE7E0] [&::-webkit-scrollbar-thumb]:bg-[#C5C0B4] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#8E8A7F]"
             >
               {materialList.map((mat) => {
-                const isSelected = currentPartState.materialId === mat.id;
+                const isSelected = isMaterialSelected(mat.id);
 
                 return (
                   <button
@@ -655,8 +735,8 @@ export default function BottomControlDock({
                     title={`${mat.name} (${mat.subtitle || mat.category})`}
                     className={`w-[38px] h-[38px] rounded-[8px] cursor-pointer transition-all shrink-0 p-[2px] ${
                       isSelected
-                        ? "ring-2 ring-[#111111] ring-offset-2 ring-offset-[#ECECEC]"
-                        : "border border-[#C8C8C8] hover:border-[#888888]"
+                        ? "ring-2 ring-[#1B362D] ring-offset-1 ring-offset-[#F8F7F3]"
+                        : "border border-[#E5E2DC] hover:border-[#1B362D]/60"
                     }`}
                   >
                     <div
@@ -693,7 +773,7 @@ export default function BottomControlDock({
 
             <button
               onClick={() => scrollTrack(leatherTrackRef, 180)}
-              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              className="w-7 h-7 rounded-full bg-white/95 hover:bg-white text-[#1B362D] shadow-xs border border-[#E5E2DC] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10 cursor-pointer"
               title="Scroll Right"
             >
               <ChevronRight size={16} />
@@ -704,7 +784,7 @@ export default function BottomControlDock({
           <div className="flex items-center gap-1 sm:gap-2 overflow-hidden pl-2 sm:pl-4 relative">
             <button
               onClick={() => scrollTrack(colorTrackRef, -180)}
-              className="w-7 h-7 rounded-full bg-[#FFFFFF]/90 hover:bg-[#FFFFFF] text-[#333333] shadow-sm border border-[#D0D0D0] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10"
+              className="w-7 h-7 rounded-full bg-white/95 hover:bg-white text-[#1B362D] shadow-xs border border-[#E5E2DC] flex items-center justify-center shrink-0 transition-transform active:scale-90 z-10 cursor-pointer"
               title="Scroll Colors Left"
             >
               <ChevronLeft size={16} />
@@ -713,7 +793,7 @@ export default function BottomControlDock({
             <div
               ref={colorTrackRef}
               onWheel={handleWheelScroll}
-              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2.5 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-track]:bg-[#DFDFDF] [&::-webkit-scrollbar-thumb]:bg-[#A5A5A5] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#666666]"
+              className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto py-2.5 flex-1 scroll-smooth select-none [&::-webkit-scrollbar]:h-[5px] [&::-webkit-scrollbar-track]:bg-[#EAE7E0] [&::-webkit-scrollbar-thumb]:bg-[#C5C0B4] [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-[#8E8A7F]"
             >
               {colorList.map((col) => {
                 const isSelected =
@@ -726,8 +806,8 @@ export default function BottomControlDock({
                     title={col.name}
                     className={`w-[34px] h-[34px] rounded-full cursor-pointer transition-all shrink-0 p-[2px] ${
                       isSelected
-                        ? "ring-2 ring-[#111111] ring-offset-2 ring-offset-[#ECECEC]"
-                        : "border border-[#CECECE] hover:scale-105"
+                        ? "ring-2 ring-[#1B362D] ring-offset-1 ring-offset-[#F8F7F3]"
+                        : "border border-[#E5E2DC] hover:scale-105"
                     }`}
                   >
                     <div
@@ -775,7 +855,9 @@ export default function BottomControlDock({
               {/* Header: simple title + part switcher */}
               <div className="px-6 py-4 flex items-center justify-between gap-4 border-b border-[#EDEDED]">
                 <div className="flex items-center gap-3 min-w-0">
-                  <h3 className="text-lg font-bold text-[#111111] whitespace-nowrap">Leder wählen</h3>
+                  <h3 className="text-lg font-bold text-[#111111] whitespace-nowrap">
+                    {isSole ? "Sohlenfarbe wählen" : "Leder wählen"}
+                  </h3>
                   <div className="flex items-center border border-[#E0E0E0]">
                     <button
                       type="button"
@@ -815,7 +897,11 @@ export default function BottomControlDock({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Farbe oder Material suchen … (z. B. Nero, Marrone, Kalbleder)"
+                    placeholder={
+                      isSole
+                        ? "Sohlenfarbe suchen … (Grey, White, Black, Brown, Beige)"
+                        : "Farbe oder Material suchen … (z. B. Nero, Marrone, Kalbleder)"
+                    }
                     className="w-full pl-10 pr-10 py-2.5 text-sm bg-white border border-[#DADADA] focus:border-[#111111] focus:outline-none transition-colors"
                   />
                   {searchQuery && (
@@ -830,15 +916,15 @@ export default function BottomControlDock({
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden">
-                  {LEATHER_CATEGORIES.map((cat) => {
-                    const isActive = activeCategory.toLowerCase() === cat.id.toLowerCase();
+                  {visibleCategories.map((cat) => {
+                    const isActive = effectiveCategory.toLowerCase() === cat.id.toLowerCase();
                     return (
                       <button
                         key={cat.id}
                         onClick={() => setActiveCategory(cat.id)}
                         className={`h-8 px-3 flex items-center gap-2 text-[12px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
                           isActive
-                            ? "bg-[#111111] text-white"
+                            ? "bg-[#1B362D] text-white"
                             : "bg-[#F3F3F3] text-[#555555] hover:bg-[#E8E8E8] hover:text-[#111111]"
                         }`}
                       >
@@ -866,15 +952,15 @@ export default function BottomControlDock({
                         setSearchQuery("");
                         setActiveCategory("all");
                       }}
-                      className="h-9 px-4 bg-[#111111] text-white text-xs font-bold cursor-pointer hover:bg-black"
+                      className="h-9 px-4 bg-[#1B362D] text-white text-xs font-bold cursor-pointer hover:bg-[#142A23]"
                     >
                       Filter zurücksetzen
                     </button>
                   </div>
                 ) : (
-                  <div key={activeCategory + "|" + searchQuery} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 dock-fade-up">
+                  <div key={effectiveCategory + "|" + searchQuery} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4 dock-fade-up">
                     {modalMaterials.map((mat) => {
-                      const isSelected = currentPartState.materialId === mat.id;
+                      const isSelected = isMaterialSelected(mat.id);
                       return (
                         <button
                           key={mat.id}
@@ -884,8 +970,8 @@ export default function BottomControlDock({
                           onMouseLeave={() => onHoverMaterial?.(null)}
                           className={`group relative flex flex-col bg-white text-left transition-all duration-200 cursor-pointer active:scale-[0.97] ${
                             isSelected
-                              ? "outline outline-2 outline-[#111111]"
-                              : "outline outline-1 outline-[#E6E6E6] hover:outline-[#999999]"
+                              ? "outline outline-2 outline-[#1B362D]"
+                              : "outline outline-1 outline-[#E6E6E6] hover:outline-[#1B362D]/60"
                           }`}
                         >
                           <div className="relative h-24 sm:h-28 w-full overflow-hidden">
@@ -907,12 +993,12 @@ export default function BottomControlDock({
                               }`}
                             />
                             {isSelected && (
-                              <span className="absolute top-1.5 right-1.5 w-5 h-5 flex items-center justify-center bg-[#111111] text-white" style={{ clipPath: "circle(50%)" }}>
+                              <span className="absolute top-1.5 right-1.5 w-5 h-5 flex items-center justify-center bg-[#1B362D] text-white" style={{ clipPath: "circle(50%)" }}>
                                 <Check size={12} strokeWidth={3} />
                               </span>
                             )}
                           </div>
-                          <div className={`px-2.5 py-2 border-t ${isSelected ? "border-[#111111]" : "border-[#EFEFEF]"}`}>
+                          <div className={`px-2.5 py-2 border-t ${isSelected ? "border-[#1B362D]" : "border-[#EFEFEF]"}`}>
                             <h4 className="text-[13px] font-semibold text-[#111111] leading-tight truncate">{mat.name}</h4>
                             <p className="text-[11px] text-[#888888] truncate mt-0.5">{mat.subtitle || mat.name}</p>
                           </div>
@@ -931,7 +1017,7 @@ export default function BottomControlDock({
                 </p>
                 <button
                   onClick={() => setIsGridModalOpen(false)}
-                  className="h-9 px-6 bg-[#111111] text-white font-semibold text-sm hover:bg-black transition-colors cursor-pointer"
+                  className="h-9 px-6 bg-[#1B362D] text-white font-semibold text-sm hover:bg-[#142A23] transition-colors cursor-pointer"
                 >
                   Fertig
                 </button>

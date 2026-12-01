@@ -6,7 +6,8 @@ import { useGLTF, Html } from "@react-three/drei";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   ShoeCatalogItem,
-  LEATHER_TYPES,
+  ShoePartConfig,
+  ALL_MATERIALS,
   MATERIAL_REGISTRY,
 } from "@/data/customizerConfig";
 import {
@@ -40,6 +41,16 @@ function isMeshPartMatch(meshName: string, pattern: string): boolean {
     );
   }
   return normMesh.includes(normPat);
+}
+
+// Part a mesh belongs to. Exact names win: otherwise "..._Eyestay" would also catch "..._Eyestay_Lining".
+function findPartForMesh(parts: ShoePartConfig[], meshName: string): ShoePartConfig | undefined {
+  const exactName = meshName.toLowerCase().trim().replace(/^tripo_/, "shoe_");
+  return (
+    parts.find((p) =>
+      p.meshNames.some((m) => m.toLowerCase().trim().replace(/^tripo_/, "shoe_") === exactName)
+    ) || parts.find((p) => p.meshNames.some((m) => isMeshPartMatch(meshName, m)))
+  );
 }
 
 // Inner component that loads and renders the GLTF model
@@ -149,9 +160,7 @@ function GLTFModelRenderer({
         const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
         const matName = mat?.name || "(default_material)";
 
-        const matched = shoeConfig.parts.find((p) =>
-          p.meshNames.some((m) => isMeshPartMatch(meshName, m))
-        );
+        const matched = findPartForMesh(shoeConfig.parts, meshName);
 
         meshList.push({
           index: ++count,
@@ -178,16 +187,14 @@ function GLTFModelRenderer({
         const mesh = child as THREE.Mesh;
         const meshName = (mesh.name || "").toLowerCase();
 
-        const matchedPart = shoeConfig.parts.find((p) =>
-          p.meshNames.some((m) => isMeshPartMatch(mesh.name || "", m))
-        );
+        const matchedPart = findPartForMesh(shoeConfig.parts, mesh.name || "");
 
         const isClickedDirectly = clickedMeshName === mesh.name;
         const isPartSelected = Boolean(matchedPart && pulsingPart === matchedPart.id);
         const isPartOfClickedGroup = Boolean(
           matchedPart &&
             clickedMeshName &&
-            matchedPart.meshNames.some((m) => isMeshPartMatch(clickedMeshName, m))
+            findPartForMesh(shoeConfig.parts, clickedMeshName)?.id === matchedPart.id
         );
 
         const isPulsing = isClickedDirectly || isPartSelected || isPartOfClickedGroup;
@@ -225,10 +232,10 @@ function GLTFModelRenderer({
               config.colorHex === "texture" ||
               !config.colorHex;
 
-            // Dynamically match active leather from LEATHER_TYPES (e.g. rosso, marrone, etc.)
+            // Dynamically match active material from ALL_MATERIALS (leathers & sole compounds)
             const matchingLeather =
-              LEATHER_TYPES.find((l) => l.id === config.materialId) ||
-              LEATHER_TYPES[0];
+              ALL_MATERIALS.find((l) => l.id === config.materialId) ||
+              ALL_MATERIALS[0];
 
             if (matchingLeather) {
               const isColorOnly =
@@ -399,7 +406,7 @@ function GLTFModelRenderer({
   // a part lights it softly with its name, so you always see what you are about to pick.
   // ---------------------------------------------------------------------------
   const partOfMesh = (name: string) =>
-    shoeConfig.parts.find((p) => p.meshNames.some((m) => isMeshPartMatch(name, m))) || null;
+    findPartForMesh(shoeConfig.parts, name) || null;
 
   // glow material + one glow copy per mesh (shares geometry), kept in refs (mutated every frame)
   const glowMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
@@ -574,9 +581,7 @@ function GLTFModelRenderer({
       setClickedMeshName((current) => (current === meshName ? null : current));
     }, 250);
 
-    const matchedPart = shoeConfig.parts.find((p) =>
-      p.meshNames.some((m) => isMeshPartMatch(meshName, m))
-    );
+    const matchedPart = findPartForMesh(shoeConfig.parts, meshName);
     if (matchedPart) {
       if (matchedPart.id !== activePartId) fromClickRef.current = true;
       onSelectPart(matchedPart.id);

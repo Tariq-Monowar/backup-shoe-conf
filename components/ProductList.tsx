@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { User, ShoppingBag, ArrowRight, Sparkles, SlidersHorizontal } from "lucide-react";
-import { PRODUCTS_LIST, ProductData } from "@/data/product";
+import { ArrowRight } from "lucide-react";
+import { PRODUCTS_LIST } from "@/data/product";
 
 interface ProductListProps {
   onSelectProduct?: (productId: string) => void;
@@ -14,97 +14,178 @@ export default function ProductList({
   onSelectProduct,
   onCustomizeDirectly,
 }: ProductListProps) {
-  const [activeCategory, setActiveCategory] = useState<string>("ALL");
-  const categories = ["ALL", "SNEAKERS", "LOW TOP", "RUNNER", "EDITIONS"];
+  const [activeCategory, setActiveCategory] = useState<string>("Alle Modelle");
+  const categories = ["Alle Modelle", "Sneaker", "Halbschuhe", "Knöchelhoch"];
+
+  const filteredShoes = PRODUCTS_LIST.filter((shoe) => {
+    if (activeCategory === "Alle Modelle") return true;
+    return shoe.category === activeCategory;
+  });
 
   return (
-    <div className="w-full min-h-screen bg-[#FBFBFB] text-[#2B2B2B] select-none flex flex-col font-sans">
+    <div className="w-full min-h-screen bg-[#FAF6F2] text-[#2B2B2B] select-none flex flex-col font-sans">
       {/* =========================================================================
           TOP LUXURY HEADER
          ========================================================================= */}
-      <header className="w-full h-[64px] border-b border-[#EAEAEA] bg-white/80 backdrop-blur-md sticky top-0 z-30 px-6 sm:px-10 flex items-center justify-between">
+      <header className="w-full h-[62px] border-b border-[#EAE3DA] bg-[#FAF6F2]/90 backdrop-blur-md sticky top-0 z-30 px-6 sm:px-10 lg:px-14 flex items-center justify-between">
         <div className="flex items-center gap-8">
-          <span className="text-[14px] font-bold tracking-[0.24em] uppercase text-[#1A1A1A]">
-            FEETF1RST
-          </span>
-        </div>
-
-        <div className="flex items-center gap-5 text-[#2B2B2B]">
-          <button
-            aria-label="Shopping bag"
-            className="hover:opacity-60 transition-opacity cursor-pointer p-1 relative"
-          >
-            <ShoppingBag size={19} strokeWidth={1.25} />
-            <span className="absolute -top-1 -right-1 w-[15px] h-[15px] bg-[#2B2B2B] text-white text-[9px] flex items-center justify-center rounded-full font-medium">
-              0
+          <Link href="/" className="cursor-pointer">
+            <span className="text-[14px] font-bold tracking-[0.24em] uppercase text-[#1A1A1A]">
+              FEETF1RST
             </span>
-          </button>
+          </Link>
         </div>
       </header>
 
       {/* =========================================================================
+          HERO BANNER SECTION (Full-Bleed Craft Atelier Style)
+         ========================================================================= */}
+      <section className="w-full relative overflow-hidden bg-[#FAF6F2]">
+        {/* Full-Bleed Right Atelier Imagery (Desktop) */}
+        <div className="hidden lg:block absolute top-0 right-0 w-[52%] xl:w-[54%] h-full pointer-events-none select-none z-0">
+          <div className="relative w-full h-full">
+            <img
+              src="/images/craft-banner.jpg"
+              alt="Handcrafted leather footwear atelier crafting table"
+              className="w-full h-full object-cover object-right"
+              style={{
+                WebkitMaskImage:
+                  "linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.5) 15%, black 35%)",
+                maskImage:
+                  "linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.5) 15%, black 35%)",
+              }}
+            />
+            {/* Smooth left-edge gradient overlay matching page background */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to right, #FAF6F2 0%, rgba(250, 246, 242, 0.5) 15%, rgba(250, 246, 242, 0) 35%)",
+              }}
+            />
+            {/* Subtle bottom fade to seamlessly transition into cards section */}
+            <div
+              className="absolute inset-x-0 bottom-0 h-10 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to top, #FAF6F2 0%, rgba(250, 246, 242, 0) 100%)",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Hero Content (Aligned with card grid below) */}
+        <div className="relative z-10 max-w-[1360px] mx-auto px-6 sm:px-10 lg:px-14 pt-8 sm:pt-10 pb-8 sm:pb-10">
+          <div className="w-full lg:max-w-[580px] flex flex-col">
+            {/* Kicker */}
+            <span className="text-[11px] font-bold tracking-[0.22em] uppercase text-[#1A3828] mb-2.5">
+              DEIN SCHUH. DEIN STIL.
+            </span>
+
+            {/* Main Editorial Serif Heading */}
+            <h1 className="text-[36px] sm:text-[46px] lg:text-[50px] font-serif-luxury font-medium text-[#141414] leading-[1.12] tracking-tight mb-3">
+              Gestalte deinen Maßschuh.
+            </h1>
+
+            {/* Subheading */}
+            <p className="text-[14px] sm:text-[15px] text-[#6A6A6A] leading-relaxed mb-6 font-normal">
+              Wähle dein Modell und passe es Schritt für Schritt an.
+            </p>
+
+            {/* Step Indicator */}
+            <div className="flex items-center gap-4 mb-7">
+              <span className="text-[10.5px] font-bold tracking-[0.16em] uppercase text-[#1A1A1A]">
+                01 / 03 MODELL WÄHLEN
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="w-[38px] h-[3.5px] bg-[#1A3828] rounded-full inline-block" />
+                <span className="w-[38px] h-[3.5px] bg-[#E2DCD3] rounded-full inline-block" />
+                <span className="w-[38px] h-[3.5px] bg-[#E2DCD3] rounded-full inline-block" />
+              </div>
+            </div>
+
+            {/* Filter Pills */}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {categories.map((cat) => {
+                const isActive = activeCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`px-4 py-1.5 rounded-full text-[12px] font-medium tracking-wide transition-all cursor-pointer ${
+                      isActive
+                        ? "bg-[#1A3828] text-white border border-[#1A3828] shadow-xs"
+                        : "bg-white/80 text-[#4A4A4A] border border-[#E4DDD3] hover:border-[#1A3828] hover:text-[#1A1A1A]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Mobile-only craft banner fallback */}
+          <div className="block lg:hidden mt-8 w-full h-[180px] sm:h-[210px] relative rounded-xl overflow-hidden shadow-xs">
+            <img
+              src="/images/craft-banner.jpg"
+              alt="Handcrafted leather footwear atelier crafting table"
+              className="w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#FAF6F2] via-transparent to-transparent opacity-40" />
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
           PRODUCT LIST GRID
          ========================================================================= */}
-      <main className="flex-1 max-w-[1300px] w-full mx-auto px-6 sm:px-10 py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-          {PRODUCTS_LIST.map((shoe) => (
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-6 sm:px-10 lg:px-14 pb-16 pt-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+          {filteredShoes.map((shoe) => (
             <div
               key={shoe.id}
-              className="group bg-white border border-[#EAEAEA] hover:border-[#2B2B2B] transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
+              className="bg-white rounded-2xl border border-[#EDE8E1] p-5 flex flex-col justify-between shadow-[0_2px_12px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition-all duration-300 group"
             >
-              {/* Product Image Stage (Links to /shoes/[id]) */}
+              {/* Product Image Area (Clickable to 3D Customizer) */}
               <Link
-                href={`/shoes/${shoe.id}`}
-                onClick={() => onSelectProduct?.(shoe.id)}
-                className="relative w-full aspect-[4/3] bg-[#F4F4F4] overflow-hidden flex items-center justify-center p-6 block cursor-pointer"
+                href={`/customize/${shoe.shoeConfigId || shoe.id}`}
+                onClick={() => onCustomizeDirectly?.(shoe.shoeConfigId || shoe.id)}
+                className="w-full h-[155px] flex items-center justify-center p-3 relative cursor-pointer"
               >
                 <img
                   src={shoe.thumbnail}
                   alt={shoe.name}
-                  className="w-full h-full object-contain select-none transition-transform duration-500 group-hover:scale-105"
+                  className="max-h-[135px] w-auto object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                 />
               </Link>
 
-              {/* Product Info Block */}
-              <div className="p-5 flex flex-col flex-1 justify-between bg-white border-t border-[#F0F0F0]">
-                <Link
-                  href={`/shoes/${shoe.id}`}
-                  onClick={() => onSelectProduct?.(shoe.id)}
-                  className="block cursor-pointer"
-                >
-                  <div className="flex items-baseline justify-between mb-1">
-                    <h3 className="text-[14px] font-medium tracking-[0.12em] text-[#1A1A1A] uppercase group-hover:text-[#8B4513] transition-colors">
-                      {shoe.name}
-                    </h3>
-                    <span className="text-[13px] font-normal text-[#2B2B2B] tracking-wide">
-                      {shoe.formattedPrice}
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-[#888888] tracking-[0.06em] uppercase truncate">
-                    {shoe.subtitle}
-                  </p>
-                </Link>
-
-                {/* Action Buttons */}
-                <div className="mt-5 pt-4 border-t border-[#F2F2F2] flex items-center gap-2">
-                  <Link
-                    href={`/shoes/${shoe.id}`}
-                    onClick={() => onSelectProduct?.(shoe.id)}
-                    className="flex-1 h-[36px] bg-[#F7F7F7] hover:bg-[#EAEAEA] text-[#2B2B2B] text-[9.5px] font-medium tracking-[0.14em] uppercase flex items-center justify-center transition-colors cursor-pointer border border-[#E0E0E0]"
-                  >
-                    VIEW DETAILS
-                  </Link>
-
-                  <Link
-                    href={`/customize/${shoe.id}`}
-                    onClick={() => onCustomizeDirectly?.(shoe.id)}
-                    title={`Launch 3D Customizer for ${shoe.name}`}
-                    className="w-[36px] h-[36px] bg-[#2B2B2B] hover:bg-[#111111] text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                  >
-                    <ArrowRight size={14} strokeWidth={1.5} />
-                  </Link>
+              {/* Product Info & CTA */}
+              <div className="pt-2 flex flex-col">
+                {/* Shoe Name */}
+                <div className="mb-3.5 px-0.5">
+                  <h3 className="text-[13px] font-bold tracking-[0.1em] text-[#1A1A1A] uppercase">
+                    {shoe.name}
+                  </h3>
                 </div>
+
+                {/* Primary Action Button - Direct to 3D Configurator */}
+                <Link
+                  href={`/customize/${shoe.shoeConfigId || shoe.id}`}
+                  onClick={() => onCustomizeDirectly?.(shoe.shoeConfigId || shoe.id)}
+                  title={`Configure ${shoe.name} in 3D`}
+                  className="w-full h-[36px] bg-[#1A3828] hover:bg-[#12281D] active:scale-[0.99] text-white rounded-md flex items-center justify-between px-4 transition-all cursor-pointer group/btn shadow-xs"
+                >
+                  <span className="flex-1 text-center text-[10px] font-semibold tracking-[0.16em] uppercase">
+                    MODELL WÄHLEN
+                  </span>
+                  <ArrowRight
+                    size={14}
+                    strokeWidth={2}
+                    className="group-hover/btn:translate-x-0.5 transition-transform shrink-0"
+                  />
+                </Link>
               </div>
             </div>
           ))}

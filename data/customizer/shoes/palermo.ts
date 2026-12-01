@@ -1,0 +1,40 @@
+import { ShoeModelDefinition } from "../types";
+
+export const palermoDefinition: ShoeModelDefinition = {
+  id: "palermo",
+  name: "PALERMO",
+  modelUrl: "/models/PALERMO.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  partIds: [
+    "vamp",
+    "toeCap",
+    "collar",
+    "foxing",
+    "quarter",
+    "quarterOverlays",
+    "laces",
+    "eyestays",
+    "heelTab",
+    "midsole",
+    "outsole",
+  ],
+  meshMap: {
+    vamp: ["vamp_2", "vamp_4", "vamp_6"],
+    toeCap: ["toe_cap"],
+    collar: ["collar_1", "collar_2"],
+    foxing: ["foxing"],
+    quarter: ["quarter_1", "quarter_2"],
+    quarterOverlays: ["quarterOverlays"],
+    laces: [
+      "laces_1",
+      "laces_2",
+      "laces_3",
+      "laces_4",
+      "laces_5",
+      "laces_6",
+      "laces_7",
+    ],
+    midsole: ["tripo_part_new_1"],
+    outsole: ["tripo_part_0"],
+  },
+};

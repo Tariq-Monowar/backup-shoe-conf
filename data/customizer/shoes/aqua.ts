@@ -1,0 +1,52 @@
+import { ShoeModelDefinition } from "../types";
+
+export const aquaDefinition: ShoeModelDefinition = {
+  id: "shoe-5",
+  name: "AQUA",
+  modelUrl: "/models/5.glb",
+  initialCameraPosition: [2.4, 1.2, 2.8],
+  partIds: [
+    "toeCap",
+    "overlay",
+    "quarterFront",
+    "quarterOverlay",
+    "quarter",
+    "collar",
+    "backStay",
+    "eyestays",
+    "straps",
+    "tongue",
+    "lining",
+    "insole",
+    "midsole",
+    "outsole",
+  ],
+  meshMap: {
+    toeCap: ["shoe_part_20"],
+    overlay: ["shoe_part_9", "shoe_part_10", "shoe_part_28"],
+    quarterFront: ["shoe_part_18"],
+    quarterOverlay: ["shoe_part_13", "shoe_part_15"],
+    quarter: ["shoe_part_17", "shoe_part_19"],
+    collar: ["shoe_part_22"],
+    backStay: ["shoe_part_4"],
+    eyestays: ["shoe_part_5", "shoe_part_23"],
+    // the GLB cuts the straps into irregular fragments: they are one editable part.
+    // shoe_part_1 also holds the front panel on one side, so both stay one colour.
+    straps: [
+      "shoe_part_1",
+      "shoe_part_2",
+      "shoe_part_8",
+      "shoe_part_12",
+      "shoe_part_14",
+      "shoe_part_16",
+      "shoe_part_24",
+      "shoe_part_26",
+      "shoe_part_27",
+    ],
+    tongue: ["shoe_part_6", "shoe_part_7", "shoe_part_21"],
+    lining: ["shoe_part_11"],
+    insole: ["shoe_part_25"],
+    midsole: ["shoe_part_3"],
+    outsole: ["shoe_part_0"],
+  },
+};

@@ -62,6 +62,13 @@ function getSurfaceFinish(
     };
   }
 
+  if (category === "Gummisohle") {
+    return {
+      label: "Matte Rubber Sole",
+      badgeClasses: "bg-stone-500/10 text-stone-900 border-stone-500/25",
+    };
+  }
+
   if (roughness <= 0.42) {
     return {
       label: "Glossy Finish",

@@ -2,22 +2,24 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import dynamic from "next/dynamic";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft, Check, Undo2 } from "lucide-react";
 import {
   DEFAULT_SHOE,
   ShoeCatalogItem,
   getModelParts,
-  LEATHER_TYPES,
+  SOLE_MATERIALS,
+  isSolePart,
 } from "@/data/customizerConfig";
+import { PRODUCTS_LIST } from "@/data/product";
 import BottomControlDock from "./BottomControlDock";
-// import MaterialPreviewCard from "./MaterialPreviewCard";
+import Link from "next/link";
 
 // Dynamically import Three.js Canvas to prevent SSR hydration mismatch
 const CustomizerCanvas = dynamic(() => import("./CustomizerCanvas"), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-[#F3F3F3] text-[#888888] text-[11px] uppercase tracking-widest">
-      Loading 3D Studio...
+    <div className="w-full h-full flex items-center justify-center bg-[#F9F8F4] text-[#888888] text-[11px] uppercase tracking-widest">
+      Studio wird geladen...
     </div>
   ),
 });
@@ -44,6 +46,19 @@ export default function CustomizerView({
     }),
     [shoeConfig, activeParts]
   );
+
+  // Match corresponding product for title and live price
+  const matchedProduct = useMemo(() => {
+    const norm = (shoeConfig.id || "").toLowerCase().trim();
+    return (
+      PRODUCTS_LIST.find(
+        (p) =>
+          p.id.toLowerCase() === norm ||
+          p.shoeConfigId.toLowerCase() === norm ||
+          p.name.toLowerCase() === (shoeConfig.name || "").toLowerCase()
+      ) || PRODUCTS_LIST[0]
+    );
+  }, [shoeConfig]);
 
   // Active selected part in Row 1 (defaults to first available configured part)
   const [activePartId, setActivePartId] = useState<string>(
@@ -89,84 +104,162 @@ export default function CustomizerView({
     });
   }, [activeParts]);
 
+  // Camera presets & auto-rotation state
+  const [cameraPreset, setCameraPreset] = useState<
+    "default" | "front" | "side" | "top" | "heel"
+  >("default");
+  const [autoRotate, setAutoRotate] = useState<boolean>(false);
+
+  // Snapshot history for instant undo
+  const [undoSnapshot, setUndoSnapshot] = useState<
+    Record<string, { materialId: string; colorHex: string }> | null
+  >(null);
+
+  // Toast notification state
+  const [toast, setToast] = useState<{
+    message: string;
+    showUndo?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => {
+      setToast(null);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Determine if any part has been customized away from default
+  const hasChanges = useMemo(() => {
+    return activeParts.some((p) => {
+      const current = customizerState[p.id];
+      if (!current) return false;
+      const defMat = p.defaultMaterialId || "rosso";
+      const defCol = p.defaultColorHex || "model";
+      return current.materialId !== defMat || current.colorHex !== defCol;
+    });
+  }, [activeParts, customizerState]);
+
   const handleSelectMaterial = (partId: string, materialId: string) => {
     setCustomizerState((prev) => ({
       ...prev,
       [partId]: {
         materialId,
-        colorHex: "original", // Resets to the authentic texture & color of this selected leather
+        colorHex: "original",
       },
     }));
   };
 
   const handleSelectColor = (partId: string, colorHex: string) => {
+    const partDefaultMat =
+      activeParts.find((p) => p.id === partId)?.defaultMaterialId || "rosso";
+    const matchedSoleMat = isSolePart(partId)
+      ? SOLE_MATERIALS.find(
+          (m) => m.swatchHex.toLowerCase() === colorHex.toLowerCase()
+        )?.id
+      : undefined;
     setCustomizerState((prev) => ({
       ...prev,
       [partId]: {
-        materialId: prev[partId]?.materialId || "rosso",
-        colorHex, // Apply selected color on top of leather texture
+        materialId: matchedSoleMat || prev[partId]?.materialId || partDefaultMat,
+        colorHex,
       },
     }));
   };
 
-  // Currently hovered material swatch (for top-right live preview inspection)
-  const [hoveredMaterialId, setHoveredMaterialId] = useState<string | null>(null);
-
-  // Active part and its currently applied material/color
-  const currentPart = useMemo(
-    () => activeParts.find((p) => p.id === activePartId) || activeParts[0],
-    [activeParts, activePartId]
-  );
-
-  const currentPartState = customizerState[currentPart?.id] || {
-    materialId: currentPart?.defaultMaterialId || "rosso",
-    colorHex: currentPart?.defaultColorHex || "model",
+  // Reset SINGLE part back to original default
+  const handleResetPart = (partId: string) => {
+    const part = activeParts.find((p) => p.id === partId);
+    if (!part) return;
+    setCustomizerState((prev) => ({
+      ...prev,
+      [partId]: {
+        materialId: part.defaultMaterialId || "rosso",
+        colorHex: part.defaultColorHex || "model",
+      },
+    }));
+    setToast({
+      message: `${part.name} zurückgesetzt`,
+      showUndo: false,
+    });
   };
 
-  const activeSwatch = useMemo(
-    () =>
-      LEATHER_TYPES.find((m) => m.id === currentPartState.materialId) ||
-      LEATHER_TYPES[0],
-    [currentPartState.materialId]
-  );
+  // Undo reset
+  const handleUndoReset = () => {
+    if (undoSnapshot) {
+      setCustomizerState(undoSnapshot);
+      setUndoSnapshot(null);
+      setToast({
+        message: "Anpassungen wiederhergestellt",
+        showUndo: false,
+      });
+    }
+  };
 
-  const hoveredSwatch = useMemo(
-    () =>
-      hoveredMaterialId
-        ? LEATHER_TYPES.find((m) => m.id === hoveredMaterialId) || null
-        : null,
-    [hoveredMaterialId]
-  );
+  // Currently hovered material swatch
+  const [hoveredMaterialId, setHoveredMaterialId] = useState<string | null>(null);
 
   return (
-    <div className="fixed inset-0 z-50 h-screen w-screen overflow-hidden flex flex-col bg-[#F3F3F3] select-none">
-      {/* Subtle top-left close/back button to return to the PDP */}
-      <button
-        onClick={onClose}
-        aria-label="Back to Product Detail"
-        className="absolute top-5 left-6 z-30 flex items-center gap-1.5 px-3 py-1.5 bg-white/70 hover:bg-white text-[#2B2B2B] transition-all cursor-pointer border border-[#DCDCDC] text-[10px] uppercase tracking-widest font-medium"
-      >
-        <ChevronLeft size={14} strokeWidth={1.5} />
-        <span>BACK</span>
-      </button>
+    <div className="fixed inset-0 z-50 h-screen w-screen overflow-hidden flex flex-col bg-[#F9F8F4] select-none font-sans">
+      {/* =========================================================================
+          TOP BACK BUTTON (Minimal luxury pill)
+         ========================================================================= */}
+      <div className="absolute top-4 left-4 sm:left-6 z-40 pointer-events-auto">
+        <Link
+          href="/"
+          onClick={() => {
+            if (onClose) onClose();
+          }}
+          aria-label="Zurück zur Modellübersicht"
+          className="flex items-center gap-2 px-3.5 py-1.5 bg-white/90 hover:bg-white text-[#1B362D] rounded-full shadow-xs hover:shadow-sm border border-[#E5E2DC] transition-all cursor-pointer text-[11px] font-bold tracking-wider hover:scale-105 active:scale-95"
+        >
+          <ArrowLeft size={13} strokeWidth={2.4} />
+          <span>Back</span>
+        </Link>
+        {/* <button
+          onClick={onClose}
+          aria-label="Zurück zur Modellübersicht"
+          className="flex items-center gap-2 px-3.5 py-1.5 bg-white/90 hover:bg-white text-[#1B362D] rounded-full shadow-xs hover:shadow-sm border border-[#E5E2DC] transition-all cursor-pointer text-[11px] font-bold tracking-wider hover:scale-105 active:scale-95"
+        >
+          <ArrowLeft size={13} strokeWidth={2.4} />
+          <span>MODELL</span>
+        </button> */}
+      </div>
 
       {/* =========================================================================
-          TOP 3D STAGE (flex-1): Clean studio light-gray (#F3F3F3)
+          FLOATING TOAST NOTIFICATION WITH UNDO
          ========================================================================= */}
-      <main className="flex-1 w-full relative overflow-hidden bg-[#F3F3F3]">
-        {/* Floating Top-Right Material & Texture Preview Card */}
-        {/* <MaterialPreviewCard
-          partName={currentPart?.name || "VAMP"}
-          activeSwatch={activeSwatch}
-          hoveredSwatch={hoveredSwatch}
-          appliedColorHex={currentPartState.colorHex}
-        /> */}
+      {toast && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 dock-fade-up pointer-events-auto">
+          <div className="flex items-center gap-3 px-4 py-2 bg-[#1B362D] text-white rounded-full shadow-lg border border-[#142A23] text-xs font-medium">
+            <span className="flex items-center gap-1.5">
+              <Check size={14} className="text-[#E5C35C]" strokeWidth={2.5} />
+              {toast.message}
+            </span>
+            {toast.showUndo && (
+              <button
+                onClick={handleUndoReset}
+                className="flex items-center gap-1 pl-2 border-l border-white/20 text-[#E5C35C] hover:underline font-bold text-[11px] cursor-pointer"
+              >
+                <Undo2 size={12} />
+                <span>Rückgängig</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
+      {/* =========================================================================
+          TOP 3D STAGE (flex-1)
+         ========================================================================= */}
+      <main className="flex-1 w-full relative overflow-hidden bg-transparent">
         <CustomizerCanvas
           shoeConfig={dynamicShoeConfig}
           customizerState={customizerState}
           activePartId={activePartId}
           onSelectPart={setActivePartId}
+          cameraPreset={cameraPreset}
+          autoRotate={autoRotate}
         />
       </main>
 
@@ -181,6 +274,7 @@ export default function CustomizerView({
         onSelectMaterial={handleSelectMaterial}
         onSelectColor={handleSelectColor}
         onHoverMaterial={setHoveredMaterialId}
+        onResetPart={handleResetPart}
       />
     </div>
   );

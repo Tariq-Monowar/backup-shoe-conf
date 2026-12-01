@@ -41,7 +41,8 @@ uniform float uTriplanarScale;
 vec4 sampleTriplanar(sampler2D tex, vec3 pos, vec3 norm, float s) {
   vec3 blendWeight = abs(norm);
   blendWeight = pow(blendWeight, vec3(4.0));
-  blendWeight /= (blendWeight.x + blendWeight.y + blendWeight.z);
+  float sum = blendWeight.x + blendWeight.y + blendWeight.z;
+  blendWeight /= max(0.0001, sum);
 
   vec4 colX = texture2D(tex, pos.zy * s);
   vec4 colY = texture2D(tex, pos.xz * s);
@@ -53,7 +54,8 @@ vec4 sampleTriplanar(sampler2D tex, vec3 pos, vec3 norm, float s) {
 float sampleTriplanarHeight(sampler2D tex, vec3 pos, vec3 norm, float s) {
   vec3 blendWeight = abs(norm);
   blendWeight = pow(blendWeight, vec3(4.0));
-  blendWeight /= (blendWeight.x + blendWeight.y + blendWeight.z);
+  float sum = blendWeight.x + blendWeight.y + blendWeight.z;
+  blendWeight /= max(0.0001, sum);
 
   float hX = texture2D(tex, pos.zy * s).r;
   float hY = texture2D(tex, pos.xz * s).r;
@@ -63,7 +65,9 @@ float sampleTriplanarHeight(sampler2D tex, vec3 pos, vec3 norm, float s) {
 }`
     );
 
-    // 3. Replace diffuse map chunk
+    // 3. Replace diffuse map chunk with luminance-based grain modulation
+    // This preserves 100% of the authentic albedo color (so Nero, Testa di Moro, Bordeaux stay rich and distinct)
+    // while preventing dark surfaces from clipping to zero or mutating alpha into transparency
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `#ifdef USE_MAP
@@ -71,7 +75,9 @@ float sampleTriplanarHeight(sampler2D tex, vec3 pos, vec3 norm, float s) {
 	#ifdef DECODE_VIDEO_TEXTURE
 		sampledDiffuseColor = sRGBTransferEOTF( sampledDiffuseColor );
 	#endif
-	diffuseColor *= sampledDiffuseColor;
+	float grainLum = dot( sampledDiffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+	float grainMod = mix( 0.86, 1.14, grainLum );
+	diffuseColor.rgb *= grainMod;
 #endif`
     );
 
